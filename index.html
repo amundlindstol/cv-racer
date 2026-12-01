@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Amund Lindstøl — Projects, the drivable edition</title>
+    <meta name="description" content="Drive and drift around a small world to explore Amund Lindstøl's projects." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <!-- Loading + intro -->
+    <section id="intro" class="overlay" aria-labelledby="intro-title">
+      <div class="intro-card">
+        <p class="eyebrow">Portfolio · drivable edition</p>
+        <h1 id="intro-title">Amund Lindstøl</h1>
+        <p class="lede">Take the car for a spin. Drive into the glowing spots to see my projects. Drift if you like.</p>
+
+        <ul class="keys" aria-label="Controls">
+          <li><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> or arrows <em>drive</em></li>
+          <li><span class="kbd wide">Space</span> <em>handbrake / drift</em></li>
+          <li><span class="kbd">R</span> <em>reset car</em></li>
+        </ul>
+
+        <div class="loader" id="loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="loader-bar" id="loader-bar"></div>
+        </div>
+
+        <div class="actions">
+          <button id="start" class="btn primary" disabled>Loading…</button>
+          <button id="intro-list" class="btn ghost">Skip to project list</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <header id="hud" hidden>
+      <div class="brand">
+        <strong>Amund Lindstøl</strong>
+        <span id="counter" aria-live="polite">0 / 0 projects found</span>
+      </div>
+      <div class="hud-actions">
+        <button id="open-list" class="chip">All projects</button>
+        <button id="reset" class="chip" aria-label="Reset car">Reset</button>
+      </div>
+    </header>
+
+    <div id="drift" aria-hidden="true"><span class="label">Drift</span><span id="drift-score">0</span></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <canvas id="minimap" width="320" height="320" aria-hidden="true" hidden></canvas>
+    <p id="hint" hidden>Drive into a glowing ring to open a project · <span class="kbd wide sm">Space</span> to drift</p>
+
+    <!-- Project card -->
+    <aside id="panel" aria-live="polite" aria-hidden="true">
+      <div class="panel-accent"></div>
+      <button class="panel-close" id="panel-close" aria-label="Close project">×</button>
+      <p class="eyebrow" id="p-index"></p>
+      <h2 id="p-title"></h2>
+      <p class="tagline" id="p-tagline"></p>
+      <dl class="meta" id="p-meta"></dl>
+      <p class="desc" id="p-desc"></p>
+      <ul class="tags" id="p-tags"></ul>
+      <a id="p-link" class="btn primary small" target="_blank" rel="noopener">Read the full case →</a>
+    </aside>
+
+    <!-- Accessible list view -->
+    <section id="list" class="overlay" hidden aria-labelledby="list-title">
+      <div class="list-wrap">
+        <div class="list-head">
+          <h2 id="list-title">All projects</h2>
+          <button id="list-close" class="btn ghost small">Back to driving</button>
+        </div>
+        <ol id="list-items"></ol>
+      </div>
+    </section>
+
+    <!-- Touch controls -->
+    <div id="touch" hidden>
+      <div class="pad left">
+        <button data-touch="left" aria-label="Steer left">◀</button>
+        <button data-touch="right" aria-label="Steer right">▶</button>
+      </div>
+      <div class="pad right">
+        <button data-touch="drift" class="drift" aria-label="Drift">DRIFT</button>
+        <button data-touch="brake" aria-label="Brake">▼</button>
+        <button data-touch="gas" class="gas" aria-label="Accelerate">▲</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
