@@ -1,4 +1,7 @@
 import type { Project } from './data/projects';
+import { formatMonth, formatTime, t } from './i18n';
+import { renderMarkdown } from './markdown';
+import type { Track } from './track';
 import { WORLD, type World } from './world';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -9,6 +12,13 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   if (cls) e.className = cls;
   return e;
 }
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const period = (p: Project) => `${formatMonth(p.from)} – ${formatMonth(p.to)}`;
+const coverUrl = (c: string) => import.meta.env.BASE_URL + c.replace(/^\//, '');
+
+/** Minimap scale. */
+const MM = { px: 2, size: 320, radius: 110 };
 
 export class UI {
   private panel = $('panel');
@@ -34,6 +44,16 @@ export class UI {
     });
   }
 
+  setProjects(projects: Project[]) {
+    this.projects = projects;
+    const slug = this.currentSlug;
+    if (slug) {
+      this.currentSlug = null;
+      const p = projects.find((x) => x.slug === slug);
+      if (p) this.showProject(p);
+    }
+  }
+
   setProgress(p: number) {
     $('loader-bar').style.width = `${Math.round(p * 100)}%`;
     $('loader').setAttribute('aria-valuenow', String(Math.round(p * 100)));
@@ -42,7 +62,8 @@ export class UI {
   ready(onStart: () => void, onList: () => void) {
     const start = $<HTMLButtonElement>('start');
     start.disabled = false;
-    start.textContent = 'Start driving';
+    start.dataset.i18n = 'start';
+    start.textContent = t('start');
     $('loader').classList.add('done');
     start.focus();
     start.addEventListener('click', onStart, { once: true });
@@ -54,32 +75,64 @@ export class UI {
     $('hud').hidden = false;
     $('minimap').hidden = false;
     $('hint').hidden = false;
+    window.setTimeout(() => $('hint').classList.add('fade'), 9000);
   }
 
   setCounter(found: number, total: number) {
-    $('counter').textContent = `${found} / ${total} projects found`;
+    $('counter').textContent = t('counter', { n: found, total });
   }
 
-  showProject(p: Project, index: number) {
+  /* ---------- project panel ---------- */
+
+  private fill(root: HTMLElement, p: Project, headingTag: 'h2' | 'h3') {
+    const i = this.projects.findIndex((x) => x.slug === p.slug);
+    root.style.setProperty('--accent', p.color);
+    if (p.cover) {
+      const img = el('img', undefined, 'cover');
+      img.src = coverUrl(p.cover);
+      img.alt = p.coverAlt ?? '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      root.append(img);
+    }
+    root.append(el('p', `${t('project')} ${pad2(i + 1)} / ${pad2(this.projects.length)}`, 'eyebrow'));
+    root.append(el(headingTag, p.title, 'title'));
+    if (p.tagline) root.append(el('p', p.tagline, 'tagline'));
+    const meta = el('dl', undefined, 'meta');
+    meta.append(el('dt', t('customer')), el('dd', p.customer), el('dt', t('period')), el('dd', period(p)));
+    root.append(meta);
+    if (p.projectText) {
+      const s = el('section', undefined, 'md');
+      s.append(el('h4', t('aboutProject')), renderMarkdown(p.projectText));
+      root.append(s);
+    }
+    if (p.roles.length) {
+      const s = el('section', undefined, 'md roles');
+      s.append(el('h4', t('roles')));
+      for (const r of p.roles) {
+        const d = el('details');
+        d.open = p.roles.length === 1;
+        d.append(el('summary', r.title));
+        d.append(renderMarkdown(r.text));
+        s.append(d);
+      }
+      root.append(s);
+    }
+    if (p.customerText) {
+      const s = el('section', undefined, 'md');
+      s.append(el('h4', t('aboutCustomer')), renderMarkdown(p.customerText));
+      root.append(s);
+    }
+  }
+
+  showProject(p: Project) {
     if (this.currentSlug === p.slug) return;
     this.currentSlug = p.slug;
-    this.panel.style.setProperty('--accent', p.color ?? '#ff6b35');
-    $('p-index').textContent = `Project ${String(index + 1).padStart(2, '0')} / ${String(this.projects.length).padStart(2, '0')}`;
-    $('p-title').textContent = p.title;
-    $('p-tagline').textContent = p.tagline;
-    const meta = $('p-meta');
-    meta.replaceChildren();
-    for (const [k, v] of [['Role', p.role], ['Period', p.period], ['Client', p.client]] as const) {
-      if (!v) continue;
-      meta.append(el('dt', k), el('dd', v));
-    }
-    meta.hidden = !meta.children.length;
-    $('p-desc').textContent = p.description;
-    const tags = $('p-tags');
-    tags.replaceChildren(...p.tags.map((t) => el('li', t)));
-    const link = $<HTMLAnchorElement>('p-link');
-    link.hidden = !p.url;
-    if (p.url) link.href = p.url;
+    const body = $('panel-body');
+    body.replaceChildren();
+    body.scrollTop = 0;
+    this.fill(body, p, 'h2');
+    this.panel.style.setProperty('--accent', p.color);
     this.panel.classList.add('on');
     this.panel.setAttribute('aria-hidden', 'false');
   }
@@ -90,38 +143,40 @@ export class UI {
     this.panel.setAttribute('aria-hidden', 'true');
   }
 
-  openList(discovered: Set<string> = new Set()) {
+  /* ---------- list ---------- */
+
+  openList(discovered: Set<string> = new Set(), focusSlug?: string) {
     const ol = $('list-items');
     ol.replaceChildren(
-      ...this.projects.map((p, i) => {
+      ...this.projects.map((p) => {
         const li = el('li');
-        li.style.setProperty('--c', p.color ?? '#ff6b35');
-        li.append(el('p', `${String(i + 1).padStart(2, '0')}${discovered.has(p.slug) ? ' · found ✓' : ''}`, 'found'));
-        li.append(el('h3', p.title));
-        if (p.tagline) li.append(el('p', p.tagline));
-        const meta = [p.role, p.period].filter(Boolean).join(' · ');
-        if (meta) li.append(el('p', meta));
-        if (p.tags.length) {
-          const ul = el('ul', undefined, 'tags');
-          ul.append(...p.tags.map((t) => el('li', t)));
-          li.append(ul);
+        li.id = `p-${p.slug}`;
+        const found = discovered.has(p.slug);
+        const art = el('article');
+        this.fill(art, p, 'h3');
+        if (found || p.size === 'minor') {
+          const tag = el('p', [found ? t('found') : '', p.size === 'minor' && !found ? t('hidden') : ''].filter(Boolean).join(' · '), 'found');
+          art.querySelector('.eyebrow')?.after(tag);
         }
-        if (p.url) {
-          const a = el('a', 'Read the full case →');
-          a.href = p.url;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          li.append(a);
-        }
+        li.append(art);
         return li;
       }),
     );
     $('list').hidden = false;
-    $('list-close').focus();
+    if (focusSlug) {
+      const target = document.getElementById(`p-${focusSlug}`);
+      if (target) {
+        target.scrollIntoView({ block: 'start' });
+        target.classList.add('focus');
+        target.querySelectorAll('details').forEach((d) => (d.open = true));
+      }
+    } else $('list-items').parentElement!.scrollTop = 0;
+    $('list-close').focus({ preventScroll: true });
     this.onListOpen?.();
   }
 
   closeList() {
+    if ($('list').hidden) return;
     $('list').hidden = true;
     this.onListClose?.();
   }
@@ -129,6 +184,8 @@ export class UI {
   get listOpen() {
     return !$('list').hidden;
   }
+
+  /* ---------- HUD bits ---------- */
 
   toast(msg: string, ms = 2200) {
     this.toastEl.textContent = msg;
@@ -146,36 +203,85 @@ export class UI {
     this.driftScore.textContent = String(Math.floor(score));
   }
 
+  private lapShown = false;
+  lap(track: Track, time: number, show: boolean) {
+    const box = $('lap');
+    if (show !== this.lapShown) {
+      box.hidden = !show;
+      this.lapShown = show;
+    }
+    if (!show) return;
+    const cur = track.currentTime(time);
+    $('lap-cur').textContent = cur === null ? '–:––.––' : formatTime(cur);
+    $('lap-last').textContent = track.lastLap === null ? '–' : formatTime(track.lastLap);
+    $('lap-best').textContent = track.best === null ? '–' : formatTime(track.best);
+  }
+
+  private wrong = false;
+  wrongWay(on: boolean) {
+    if (on === this.wrong) return;
+    this.wrong = on;
+    $('wrong-way').classList.toggle('on', on);
+  }
+
   /* ---------- minimap ---------- */
 
   private buildMiniBg(world: World) {
+    const { minX, maxX, minZ, maxZ } = WORLD;
+    const k = MM.px;
     const c = document.createElement('canvas');
-    c.width = c.height = 320;
+    c.width = (maxX - minX) * k;
+    c.height = (maxZ - minZ) * k;
     const g = c.getContext('2d')!;
-    const R = WORLD.bound + 8;
-    const k = 160 / R;
-    const P = (v: number) => 160 + v * k;
+    const P = (x: number, z: number) => [(x - minX) * k, (z - minZ) * k] as const;
     g.fillStyle = '#86c45a';
-    g.fillRect(0, 0, 320, 320);
+    g.fillRect(0, 0, c.width, c.height);
+    // Forest
+    g.fillStyle = '#5f9e43';
+    for (const [x, z] of world.trees) {
+      const [px, pz] = P(x, z);
+      g.beginPath();
+      g.arc(px, pz, 4.5 * k, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Hub roads
     g.strokeStyle = '#4b505c';
     g.lineWidth = WORLD.roadW * k;
     g.lineCap = 'round';
     g.beginPath();
-    g.arc(160, 160, WORLD.ringR * k, 0, Math.PI * 2);
+    const [ox, oz] = P(0, 0);
+    g.arc(ox, oz, WORLD.ringR * k, 0, Math.PI * 2);
     for (const s of world.spokes) {
-      g.moveTo(P(s.ax), P(s.az));
-      g.lineTo(P(s.bx), P(s.bz));
+      g.moveTo(...P(s.ax, s.az));
+      g.lineTo(...P(s.bx, s.bz));
     }
     g.stroke();
     g.fillStyle = '#545a66';
     g.beginPath();
-    g.arc(160, 160, WORLD.plazaR * k, 0, Math.PI * 2);
+    g.arc(ox, oz, WORLD.plazaR * k, 0, Math.PI * 2);
     g.fill();
+    // Track
+    const pts = world.track.pts;
+    g.lineWidth = 16 * k;
+    g.lineJoin = 'round';
+    g.beginPath();
+    pts.forEach((p, i) => (i ? g.lineTo(...P(p.x, p.y)) : g.moveTo(...P(p.x, p.y))));
+    g.closePath();
+    g.stroke();
+    // Start line
+    const s0 = world.track.gate(0);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 2.5 * k;
+    g.beginPath();
+    g.moveTo(...P(s0.x - s0.nx * 8, s0.z - s0.nz * 8));
+    g.lineTo(...P(s0.x + s0.nx * 8, s0.z + s0.nz * 8));
+    g.stroke();
+    // Ramps
     g.fillStyle = '#f08a24';
     for (const r of world.ramps) {
       const len = r.profile[r.profile.length - 1][0];
       g.save();
-      g.translate(P(r.x + Math.sin(r.angle) * len / 2), P(r.z + Math.cos(r.angle) * len / 2));
+      g.translate(...P(r.x + (Math.sin(r.angle) * len) / 2, r.z + (Math.cos(r.angle) * len) / 2));
       g.rotate(-r.angle);
       g.fillRect((-r.width / 2) * k, (-len / 2) * k, r.width * k, len * k);
       g.restore();
@@ -183,31 +289,69 @@ export class UI {
     this.miniBg = c;
   }
 
-  drawMinimap(world: World, car: { x: number; z: number; heading: number }, discovered: Set<string>, t: number) {
+  drawMinimap(world: World, car: { x: number; z: number; heading: number }, discovered: Set<string>, time: number) {
     if (!this.miniBg) this.buildMiniBg(world);
     const g = this.mini.getContext('2d')!;
-    const R = WORLD.bound + 8;
-    const k = 160 / R;
-    const P = (v: number) => 160 + v * k;
-    g.drawImage(this.miniBg!, 0, 0);
+    const S = MM.size;
+    const k = (S / 2) / MM.radius; // canvas px per world unit
+    const C = S / 2;
+    const P = (x: number, z: number) => [C + (x - car.x) * k, C + (z - car.z) * k] as const;
+    g.save();
+    g.fillStyle = '#5f9e43';
+    g.fillRect(0, 0, S, S);
+    // Background: crop around the car.
+    const bk = MM.px;
+    const sx = (car.x - MM.radius - WORLD.minX) * bk;
+    const sz = (car.z - MM.radius - WORLD.minZ) * bk;
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.miniBg!, sx, sz, MM.radius * 2 * bk, MM.radius * 2 * bk, 0, 0, S, S);
+
+    // Garage
+    const [gx, gz] = P(WORLD.garage.x, WORLD.garage.z);
+    g.font = '18px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🔧', gx, gz);
+
+    const inside = (x: number, z: number) => x > 14 && x < S - 14 && z > 14 && z < S - 14;
     for (const zn of world.zones) {
       const found = discovered.has(zn.project.slug);
-      g.beginPath();
-      g.arc(P(zn.x), P(zn.z), found ? 9 : 11 + Math.sin(t * 4) * 2, 0, Math.PI * 2);
-      g.fillStyle = found ? 'rgba(255,255,255,0.9)' : zn.project.color ?? '#ff6b35';
-      g.fill();
-      g.lineWidth = 3;
-      g.strokeStyle = '#141620';
-      g.stroke();
-      g.fillStyle = '#141620';
-      g.font = '700 12px "DM Sans", sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(found ? '✓' : String(zn.index + 1), P(zn.x), P(zn.z) + 1);
+      const [px, pz] = P(zn.x, zn.z);
+      if (inside(px, pz)) {
+        g.beginPath();
+        g.arc(px, pz, found ? 9 : 11 + Math.sin(time * 4) * 2, 0, Math.PI * 2);
+        g.fillStyle = found ? 'rgba(255,255,255,0.9)' : zn.project.color;
+        g.fill();
+        g.lineWidth = 3;
+        g.strokeStyle = '#141620';
+        g.stroke();
+        g.fillStyle = '#141620';
+        g.font = '700 12px "DM Sans", sans-serif';
+        g.fillText(found ? '✓' : String(zn.index + 1), px, pz + 1);
+      } else if (!found && !zn.minor) {
+        // Edge arrow pointing to an undiscovered major project.
+        const a = Math.atan2(pz - C, px - C);
+        const r = C - 14;
+        const ex = C + Math.cos(a) * r;
+        const ez = C + Math.sin(a) * r;
+        g.save();
+        g.translate(ex, ez);
+        g.rotate(a);
+        g.beginPath();
+        g.moveTo(9, 0);
+        g.lineTo(-6, -7);
+        g.lineTo(-6, 7);
+        g.closePath();
+        g.fillStyle = zn.project.color;
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = '#141620';
+        g.stroke();
+        g.restore();
+      }
     }
-    // Car arrow
-    g.save();
-    g.translate(P(car.x), P(car.z));
+    // Car arrow, always in the centre.
+    g.translate(C, C);
     g.rotate(-car.heading + Math.PI);
     g.beginPath();
     g.moveTo(0, -12);

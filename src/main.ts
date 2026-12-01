@@ -1,15 +1,21 @@
 import * as THREE from 'three';
 import './style.css';
+import { Achievements, konami } from './achievements';
 import { loadModels } from './assets';
 import { Car } from './car';
-import { loadProjects } from './data/projects';
+import type { Lang } from './content/types';
+import { getProjects } from './data/projects';
 import { SkidMarks, Smoke } from './effects';
+import { Garage } from './garage';
+import { applyStatic, formatTime, lang, onLangChange, setLang, t } from './i18n';
 import { Input } from './input';
+import { Track } from './track';
 import { UI } from './ui';
 import { World, WORLD } from './world';
-import { Zone } from './zones';
+import { signTexture, Zone } from './zones';
 
 const STORAGE_KEY = 'cv-drive:discovered';
+const $ = (id: string) => document.getElementById(id)!;
 
 function readDiscovered(): Set<string> {
   try {
@@ -26,10 +32,22 @@ function saveDiscovered(s: Set<string>) {
   }
 }
 
+/** `/project/<slug>`, `/en/project/<slug>` or `?project=<slug>` from the old site. */
+function deepLinkSlug(): string | undefined {
+  const m = location.pathname.match(/\/project\/([^/]+)/);
+  return m?.[1] ?? new URLSearchParams(location.search).get('project') ?? undefined;
+}
+
 async function main() {
-  const canvas = document.getElementById('scene') as HTMLCanvasElement;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  applyStatic();
+  document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) =>
+    b.addEventListener('click', () => setLang(b.dataset.lang as Lang)),
+  );
+
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  const canvas = $('scene') as HTMLCanvasElement;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -39,14 +57,15 @@ async function main() {
   const scene = new THREE.Scene();
   const sky = new THREE.Color('#a7dcf5');
   scene.background = sky;
-  scene.fog = new THREE.Fog(sky, 110, 230);
+  scene.fog = new THREE.Fog(sky, 130, 280);
 
   const camera = new THREE.PerspectiveCamera(34, window.innerWidth / window.innerHeight, 0.5, 600);
 
   scene.add(new THREE.HemisphereLight('#dff3ff', '#6d8f4e', 1.25));
   const sun = new THREE.DirectionalLight('#fff3dc', 2.4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowRes = isTouch ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowRes, shadowRes);
   const sc = sun.shadow.camera;
   sc.left = -45;
   sc.right = 45;
@@ -60,22 +79,22 @@ async function main() {
   const sunOffset = new THREE.Vector3(-30, 60, 25);
 
   const input = new Input();
+  const achievements = new Achievements();
 
-  // Load data + models in parallel; the intro card shows progress.
-  const projectsPromise = loadProjects();
-  const progressEl = document.getElementById('loader-bar');
+  const progressEl = $('loader-bar');
   await Promise.all([
     loadModels((p) => {
-      if (progressEl) progressEl.style.width = `${Math.round(p * 100)}%`;
+      progressEl.style.width = `${Math.round(p * 100)}%`;
     }),
-    projectsPromise,
     document.fonts?.ready,
   ]);
-  const projects = await projectsPromise;
+
+  let projects = getProjects(lang);
   const ui = new UI(projects);
   ui.setProgress(1);
 
-  const world = new World(projects);
+  const track = new Track();
+  const world = new World(projects, track);
   scene.add(world.group);
 
   const skids = new SkidMarks();
@@ -84,26 +103,58 @@ async function main() {
   scene.add(smoke.group);
 
   let shake = 0;
-  const car = new Car(world, {
-    landed: (impact) => {
-      shake = Math.min(1, impact / 18);
-      smoke.burst(new THREE.Vector3(car.x, car.y, car.z), 10);
+  const car = new Car(
+    world,
+    {
+      landed: (impact) => {
+        shake = Math.min(1, impact / 18);
+        smoke.burst(new THREE.Vector3(car.x, car.y, car.z), 10);
+      },
+      hit: (impact, tag) => {
+        shake = Math.max(shake, Math.min(0.6, impact / 30));
+        if (tag === 'police' && impact > 12) achievements.unlock('police');
+      },
+      knock: () => achievements.knock(),
     },
-    hit: (impact) => {
-      shake = Math.max(shake, Math.min(0.6, impact / 30));
-    },
-  });
+    achievements.car,
+  );
   scene.add(car.root);
 
+  // --- zones ---
   const discovered = readDiscovered();
   const zones = world.zones.map((spot) => {
-    const z = new Zone(spot);
+    const z = Zone.forProject(spot);
     z.setDiscovered(discovered.has(spot.project.slug));
     scene.add(z.group);
     return z;
   });
-  const updateCounter = () => ui.setCounter(zones.filter((z) => discovered.has(z.spot.project.slug)).length, zones.length);
+  const garageZone = new Zone(null, WORLD.garage.x, WORLD.garage.z, '#ffd23f', t('garage'), '🔧', { radius: WORLD.garage.r, coin: false });
+  scene.add(garageZone.group);
+
+  const trackSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(t('trackSign'), '🏁', '#ff5a5f'), depthTest: false }));
+  trackSign.scale.set(10, 3.125, 1);
+  trackSign.position.set(72, 6, -8);
+  trackSign.renderOrder = 10;
+  scene.add(trackSign);
+
+  const updateCounter = () => ui.setCounter(zones.filter((z) => discovered.has(z.spot!.project.slug)).length, zones.length);
   updateCounter();
+
+  onLangChange(() => {
+    projects = getProjects(lang);
+    ui.setProjects(projects);
+    zones.forEach((z) => {
+      const p = projects.find((x) => x.slug === z.spot!.project.slug);
+      if (p) z.setProject(p);
+    });
+    garageZone.setLabel(t('garage'), '🔧');
+    const m = trackSign.material as THREE.SpriteMaterial;
+    m.map?.dispose();
+    m.map = signTexture(t('trackSign'), '🏁', '#ff5a5f');
+    m.needsUpdate = true;
+    updateCounter();
+    if (ui.listOpen) ui.openList(discovered);
+  });
 
   // Camera: fixed angle, follows position only (never rotates with the car).
   const camOffset = new THREE.Vector3(0, 40, 30);
@@ -115,53 +166,115 @@ async function main() {
   let playing = false;
   let paused = false;
   let dismissedSlug: string | null = null;
+  let inGarage = false;
+  const garage = new Garage(achievements);
+  garage.onPick = (key) => car.setModel(key);
+  garage.onClose = () => {
+    paused = false;
+    clock.getDelta();
+    canvas.focus();
+  };
+  achievements.onUnlock = () => ui.toast(t('newCar'), 3200);
+
   ui.onListOpen = () => (paused = true);
   ui.onListClose = () => {
-    paused = false;
+    paused = garage.isOpen;
+    clock.getDelta();
     canvas.focus();
   };
   ui.onPanelClose = () => (dismissedSlug = ui.currentSlug ?? dismissedSlug);
+
+  const touch = $('touch');
   const start = () => {
     playing = true;
     input.enabled = true;
     ui.startGame();
-    ui.toast('Find all the glowing spots!');
+    ui.toast(t('findAll'));
+    if (isTouch) {
+      touch.hidden = false;
+      if (matchMedia('(orientation: portrait)').matches) {
+        const r = $('rotate');
+        r.hidden = false;
+        window.setTimeout(() => (r.hidden = true), 4000);
+      }
+    }
   };
   ui.ready(start, () => ui.openList(discovered));
-  document.getElementById('reset')!.addEventListener('click', () => car.reset());
-  document.getElementById('open-list')!.addEventListener('click', () => ui.openList(discovered));
+  $('reset').addEventListener('click', () => resetCar());
+  $('open-list').addEventListener('click', () => ui.openList(discovered));
 
-  const isTouch = matchMedia('(pointer: coarse)').matches;
+  // Ten taps on the name = the Konami code for phones.
+  let brandTaps = 0;
+  let brandTimer = 0;
+  $('brand').addEventListener('click', () => {
+    brandTaps++;
+    window.clearTimeout(brandTimer);
+    brandTimer = window.setTimeout(() => (brandTaps = 0), 1500);
+    if (brandTaps >= 10) achievements.unlock('konami');
+  });
+  konami(() => playing && achievements.unlock('konami'));
+
   if (isTouch) {
     document.body.classList.add('touch');
-    const touch = document.getElementById('touch')!;
-    touch.querySelectorAll<HTMLElement>('[data-touch]').forEach((b) => input.bindTouch(b, b.dataset.touch as 'left'));
-    const showTouch = () => (touch.hidden = false);
-    document.getElementById('start')!.addEventListener('click', showTouch);
+    touch.querySelectorAll<HTMLElement>('[data-touch]').forEach((b) => input.bindTouch(b, b.dataset.touch as 'gas'));
+    input.bindSteerPad($('steer'), $('steer-knob'));
   }
 
-  window.addEventListener('resize', () => {
+  const slug = deepLinkSlug();
+  if (slug && projects.some((p) => p.slug === slug)) ui.openList(discovered, slug);
+
+  const resize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+  };
+  window.addEventListener('resize', resize);
+
+  const clock = new THREE.Clock();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) clock.getDelta();
   });
 
+  function resetCar() {
+    car.reset(track.distance(car.x, car.z) < 30 || track.lapStart !== null ? track.resetPose() : undefined);
+  }
+
   // --- loop ---
-  const clock = new THREE.Clock();
   const STEP = 1 / 120;
   let acc = 0;
-  let t = 0;
+  let t0 = 0; // render time
+  let sim = 0; // physics time, used for lap timing
   let driftScore = 0;
   let driftHold = 0;
-  let best = 0;
+  let bestDrift = 0;
   let wasAir = false;
+  let donutYaw = 0;
+  let dwellSlug: string | null = null;
+  let dwell = 0;
+
+  const onLap = (e: ReturnType<Track['update']>[number]) => {
+    switch (e.type) {
+      case 'lap':
+        ui.toast(e.record ? t('newBest', { t: formatTime(e.time) }) : t('lapTime', { t: formatTime(e.time) }), 3000);
+        achievements.unlock('first-lap');
+        if (e.time < 39) achievements.unlock('fast-lap');
+        break;
+      case 'invalid':
+        ui.toast(t('missedCheckpoint'), 2600);
+        break;
+      case 'reverse-lap':
+        achievements.unlock('reverse-lap');
+        break;
+    }
+  };
 
   const tick = () => {
+    requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.1);
-    t += dt;
+    t0 += dt;
     if (!paused) {
       input.update(dt);
-      if (input.consume('KeyR')) car.reset();
+      if (input.consume('KeyR')) resetCar();
       if (input.consume('Escape')) {
         dismissedSlug = ui.currentSlug;
         ui.hideProject();
@@ -171,6 +284,8 @@ async function main() {
       while (acc >= STEP) {
         car.update(STEP, input);
         world.updateProps(STEP);
+        sim += STEP;
+        if (playing) track.update(car.x, car.z, car.vx, car.vz, sim, STEP).forEach(onLap);
         acc -= STEP;
       }
 
@@ -183,57 +298,96 @@ async function main() {
       });
       smoke.update(dt);
 
-      // Drift score
-      if (drifting && playing) {
-        driftScore += Math.abs(car.slip) * car.speed * dt * 0.6;
-        driftHold = 0.6;
-      } else if (driftHold > 0) {
-        driftHold -= dt;
-        if (driftHold <= 0) {
-          if (driftScore > 150 && driftScore > best) {
-            best = driftScore;
-            ui.toast(`New best drift: ${Math.floor(best)}`);
+      if (playing) {
+        // Drift score
+        if (drifting) {
+          driftScore += Math.abs(car.slip) * car.speed * dt * 0.6;
+          driftHold = 0.6;
+          if (driftScore > 2500) achievements.unlock('drift');
+        } else if (driftHold > 0) {
+          driftHold -= dt;
+          if (driftHold <= 0) {
+            if (driftScore > 150 && driftScore > bestDrift) {
+              bestDrift = driftScore;
+              ui.toast(t('bestDrift', { n: Math.floor(bestDrift) }));
+            }
+            driftScore = 0;
           }
-          driftScore = 0;
         }
-      }
-      ui.drift(driftScore > 25 ? driftScore : null);
+        ui.drift(driftScore > 25 ? driftScore : null);
 
-      if (!car.grounded && car.airTime > 0.6 && !wasAir) {
-        wasAir = true;
-        ui.toast('Big air! 🚀', 1200);
+        // Air
+        if (!car.grounded && car.airTime > 0.6 && !wasAir) {
+          wasAir = true;
+          ui.toast(t('bigAir'), 1200);
+        }
+        if (!car.grounded && car.airTime > 1.1) achievements.unlock('air');
+        if (car.grounded) wasAir = false;
+
+        // Donuts in the plaza: keep spinning the same way.
+        const inPlaza = Math.hypot(car.x, car.z) < WORLD.plazaR && car.speed > 3;
+        const yaw = car.yawRate * dt;
+        if (!inPlaza || (donutYaw !== 0 && Math.sign(yaw) !== Math.sign(donutYaw) && Math.abs(car.yawRate) > 0.3)) donutYaw = 0;
+        else donutYaw += yaw;
+        if (Math.abs(donutYaw) >= 20 * Math.PI) achievements.unlock('donuts');
+
+        // Hidden clearing
+        if (Math.hypot(car.x - WORLD.secret.x, car.z - WORLD.secret.z) < 7) achievements.unlock('secret');
+
+        // Lap HUD
+        ui.lap(track, sim, track.distance(car.x, car.z) < 40 || track.lapStart !== null);
+        ui.wrongWay(track.wrongWay);
       }
-      if (car.grounded) wasAir = false;
 
       // --- zones ---
       let inside: Zone | null = null;
       for (const z of zones) {
-        z.active = Math.hypot(car.x - z.spot.x, car.z - z.spot.z) < WORLD.zoneR;
+        z.active = Math.hypot(car.x - z.spot!.x, car.z - z.spot!.z) < WORLD.zoneR;
         if (z.active) inside = z;
         z.update(dt);
       }
-      if (inside) {
-        const p = inside.spot.project;
+      if (inside && playing) {
+        const p = inside.spot!.project;
         if (!discovered.has(p.slug)) {
           discovered.add(p.slug);
           saveDiscovered(discovered);
           inside.setDiscovered(true);
           updateCounter();
-          const n = discovered.size;
-          ui.toast(n >= zones.length ? 'All projects found — thanks for driving by! 🏁' : `Project found! ${n} / ${zones.length}`);
+          const n = zones.filter((z) => discovered.has(z.spot!.project.slug)).length;
+          ui.toast(n >= zones.length ? t('allFound') : t('projectFound', { n, total: zones.length }));
+          if (n >= zones.length) achievements.unlock('all-projects');
         }
-        if (dismissedSlug !== p.slug) ui.showProject(p, inside.spot.index);
+        if (dismissedSlug !== p.slug) ui.showProject(p);
+        if (dwellSlug === p.slug) {
+          dwell += dt;
+          if (dwell > 45) achievements.unlock('reader');
+        } else {
+          dwellSlug = p.slug;
+          dwell = 0;
+        }
       } else {
-        dismissedSlug = null;
+        dwellSlug = null;
+        dismissedSlug = inside ? dismissedSlug : null;
         if (ui.currentSlug) ui.hideProject();
       }
+
+      // --- garage ---
+      garageZone.active = Math.hypot(car.x - WORLD.garage.x, car.z - WORLD.garage.z) < WORLD.garage.r;
+      garageZone.update(dt);
+      if (garageZone.active && !inGarage && playing) {
+        inGarage = true;
+        paused = true;
+        car.vx = car.vz = 0;
+        garage.open();
+      } else if (!garageZone.active) inGarage = false;
     }
 
     // --- camera ---
     const speedK = Math.min(1, car.speed / 34);
     const look = new THREE.Vector3(car.x + car.vx * 0.32, car.y * 0.5, car.z + car.vz * 0.32);
     camTarget.lerp(look, 1 - Math.exp(-4 * dt));
-    const zoom = 1 + speedK * 0.22 + (car.grounded ? 0 : 0.08);
+    const portrait = camera.aspect < 0.9 ? 1.25 : 1;
+    const zoom = (1 + speedK * 0.22 + (car.grounded ? 0 : 0.08)) * portrait;
     const desired = camTarget.clone().addScaledVector(camOffset, zoom);
     camera.position.lerp(desired, 1 - Math.exp(-6 * dt));
     if (shake > 0) {
@@ -246,15 +400,16 @@ async function main() {
     sun.position.copy(camTarget).add(sunOffset);
     sun.target.position.copy(camTarget);
 
-    if (playing) ui.drawMinimap(world, car, discovered, t);
+    if (playing) ui.drawMinimap(world, car, discovered, t0);
     renderer.render(scene, camera);
-    requestAnimationFrame(tick);
   };
   tick();
+
+  if (import.meta.env.DEV) Object.assign(window, { __game: { car, track, world, achievements, garage, ui, tick, input } });
 }
 
 main().catch((err) => {
   console.error(err);
   const start = document.getElementById('start');
-  if (start) start.textContent = 'Something went wrong — see the project list';
+  if (start) start.textContent = t('error');
 });

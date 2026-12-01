@@ -72,3 +72,55 @@ export function model(key: ModelKey, opts: FitOptions = {}): THREE.Group {
   wrapper.userData.size = size.multiplyScalar(s);
   return wrapper;
 }
+
+export interface Placement {
+  x: number;
+  z: number;
+  rot: number;
+  /** Target height of this instance. */
+  height: number;
+  y?: number;
+}
+
+/**
+ * Many copies of one model as InstancedMeshes, chunked on a grid so
+ * off-screen chunks are frustum-culled. Use for forests and tyre walls.
+ */
+export function instanced(key: ModelKey, items: Placement[], chunk = 80): THREE.Group {
+  const out = new THREE.Group();
+  const base = model(key, { height: 1 });
+  base.updateMatrixWorld(true);
+  const parts: THREE.Mesh[] = [];
+  base.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) parts.push(o as THREE.Mesh);
+  });
+  if (!parts.length || !items.length) return out;
+  const cells = new Map<string, Placement[]>();
+  for (const it of items) {
+    const k = `${Math.floor(it.x / chunk)},${Math.floor(it.z / chunk)}`;
+    let a = cells.get(k);
+    if (!a) cells.set(k, (a = []));
+    a.push(it);
+  }
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const pos = new THREE.Vector3();
+  const scl = new THREE.Vector3();
+  for (const list of cells.values()) {
+    for (const part of parts) {
+      const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length);
+      list.forEach((it, i) => {
+        q.setFromAxisAngle(up, it.rot);
+        m.compose(pos.set(it.x, it.y ?? 0, it.z), q, scl.setScalar(it.height));
+        m.multiply(part.matrixWorld);
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      out.add(mesh);
+    }
+  }
+  return out;
+}

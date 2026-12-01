@@ -15,13 +15,25 @@ npm run build    # static site in dist/
 - **Esc**: close the project card
 - Phones and tablets get on-screen buttons. An **All projects** list view is always available, for recruiters in a hurry and for accessibility.
 
-## Project data
-`src/data/projects.ts` holds the `Project` type and placeholder data. To use the API:
+## Projects (edit here)
+Each project is a file in `src/content/projects/<slug>.ts`, and these files are the source of truth. Every file holds both languages (`no` is the default, `en` is the alternative). The texts are a small Markdown subset: paragraphs, `-` lists, `**bold**`, `*italic*`, `[links](https://…)`.
 
-1. Create `.env.local` with `VITE_PROJECTS_API_URL=https://…/projects`
-2. Adjust `mapApiProject()` to match the response shape.
+- **Edit:** open the file and change the text.
+- **Add:** copy an existing file, rename it, and change `slug`. Put an optional cover image in `public/covers/`.
+- **`size`:** `'major'` places the project on the ring road. `'minor'` places it farther out, where it is easier to miss.
+- **Remove:** delete the file.
 
-The map lays out one zone per project. It is tuned for 4–10 projects.
+### One-time import from Sanity
+`npm run import:sanity` reads `SANITY_TOKEN` from `.env.local` (gitignored and never bundled). It writes any *missing* project files and covers. Existing files are skipped unless you pass `-- --force`.
+
+## Language
+Norwegian is the default; English is behind the NO/EN toggle. The choice is saved in localStorage. All UI strings live in `src/i18n.ts`.
+
+## Old links / hosting
+Old URLs keep working: `/project/<slug>` and `/en/project/<slug>` open that project in the list view. This needs an SPA fallback on the host, so that all paths serve `index.html`. On Netlify, use `/* /index.html 200`. On Vercel, use a rewrite to `/index.html`.
+
+## Hidden stuff
+There is a timed drift track east of the hub. Some hidden achievements unlock extra cars, which you swap at the garage. The conditions live in `src/achievements.ts`; spoilers.
 
 ## Where to tune things
 - **Driving feel**: the `T` constants at the top of `src/car.ts`. `grip` and `driftGrip` matter most.

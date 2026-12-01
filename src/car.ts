@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { model } from './assets';
+import { model, type ModelKey } from './assets';
 import type { Input } from './input';
 import { WORLD, type World } from './world';
 
@@ -21,13 +21,33 @@ const T = {
 
 export interface CarEvents {
   landed?: (impact: number) => void;
-  hit?: (impact: number) => void;
+  hit?: (impact: number, tag?: string) => void;
+  /** A prop got knocked over. */
+  knock?: () => void;
 }
+
+/** Car models you can drive, with their fitted length. */
+export const CAR_SIZES: Partial<Record<ModelKey, number>> = {
+  'car/sedan': 2.7,
+  'car/race': 2.7,
+  'car/taxi': 2.7,
+  'car/police': 2.7,
+  'car/sedan-sports': 2.7,
+  'car/suv': 2.9,
+  'car/van': 3.0,
+  'car/delivery': 3.1,
+  'car/ambulance': 3.3,
+  'car/truck': 3.4,
+  'car/garbage-truck': 3.4,
+  'car/firetruck': 3.6,
+  'car/tractor': 2.6,
+};
 
 export class Car {
   root = new THREE.Group();
   private tilt = new THREE.Group();
-  private body: THREE.Object3D;
+  private body: THREE.Object3D = new THREE.Group();
+  private length = 2.7;
   private wheels: { node: THREE.Object3D; front: boolean }[] = [];
 
   x = 0;
@@ -52,8 +72,17 @@ export class Car {
   private roll = 0;
   private prevVF = 0;
 
-  constructor(private world: World, private events: CarEvents = {}) {
-    this.body = model('car/race', { size: 2.7 });
+  constructor(private world: World, private events: CarEvents = {}, key: ModelKey = 'car/sedan') {
+    this.root.add(this.tilt);
+    this.setModel(key);
+    this.reset();
+  }
+
+  setModel(key: ModelKey) {
+    this.tilt.remove(this.body);
+    this.length = CAR_SIZES[key] ?? 2.7;
+    this.body = model(key, { size: this.length });
+    this.wheels = [];
     this.body.traverse((o) => {
       if (o.name.startsWith('wheel')) {
         o.rotation.order = 'YXZ';
@@ -61,16 +90,14 @@ export class Car {
       }
     });
     this.tilt.add(this.body);
-    this.root.add(this.tilt);
-    this.reset();
   }
 
   get speed() {
     return Math.hypot(this.vx, this.vz);
   }
 
-  reset() {
-    const s = this.world.spawn;
+  reset(pose?: { x: number; z: number; heading: number }) {
+    const s = pose ?? this.world.spawn;
     this.x = s.x;
     this.z = s.z;
     this.y = 0;
@@ -111,7 +138,8 @@ export class Car {
         else vF = Math.max(-T.reverseMax, vF - T.reverseAccel * dt);
       }
       if (input.drift) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 4 * dt); // handbrake drag
-      const drag = (T.accel / (T.maxSpeed * T.maxSpeed)) * vF * Math.abs(vF);
+      const top = this.world.surfaceAt(this.x, this.z) === 'grass' ? 24 : T.maxSpeed;
+      const drag = (T.accel / (top * top)) * vF * Math.abs(vF);
       vF -= drag * dt;
       if (!input.throttle && !input.brake) vF -= Math.sign(vF) * Math.min(Math.abs(vF), T.rolling * dt);
 
@@ -190,21 +218,19 @@ export class Car {
   private collide(dt: number) {
     const w = this.world;
     const r = T.radius;
-    // World bound
-    const d = Math.hypot(this.x, this.z);
-    if (d > WORLD.bound) {
-      const nx = this.x / d;
-      const nz = this.z / d;
-      this.x = nx * WORLD.bound;
-      this.z = nz * WORLD.bound;
-      const vn = this.vx * nx + this.vz * nz;
-      if (vn > 0) {
-        this.vx -= 1.4 * vn * nx;
-        this.vz -= 1.4 * vn * nz;
-      }
+    // World edge
+    const lo = [WORLD.minX + r, WORLD.minZ + r];
+    const hi = [WORLD.maxX - r, WORLD.maxZ - r];
+    if (this.x < lo[0] || this.x > hi[0]) {
+      this.x = Math.max(lo[0], Math.min(hi[0], this.x));
+      this.vx *= -0.4;
+    }
+    if (this.z < lo[1] || this.z > hi[1]) {
+      this.z = Math.max(lo[1], Math.min(hi[1], this.z));
+      this.vz *= -0.4;
     }
     // Static colliders
-    for (const c of w.colliders) {
+    for (const c of w.near(this.x, this.z)) {
       if (this.y > c.h) continue; // jumped over it
       let nx = 0;
       let nz = 0;
@@ -253,7 +279,7 @@ export class Car {
         this.vz -= 1.35 * vn * nz;
         this.vx *= 0.85;
         this.vz *= 0.85;
-        if (-vn > 6) this.events.hit?.(-vn);
+        if (-vn > 6) this.events.hit?.(-vn, c.tag);
       }
     }
     // Knockable props
@@ -261,6 +287,7 @@ export class Car {
       if (this.y > p.y + p.h) continue;
       const dx = p.x - this.x;
       const dz = p.z - this.z;
+      if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue;
       const dist = Math.hypot(dx, dz);
       if (dist >= p.r + r || dist < 1e-4) continue;
       const nx = dx / dist;
@@ -274,6 +301,7 @@ export class Car {
         p.vz += nz * rel * k * 1.2 + this.vz * 0.3;
         p.vy += Math.min(9, rel * 0.35 / p.mass);
         p.spin.set((Math.random() - 0.5) * rel, (Math.random() - 0.5) * rel, (Math.random() - 0.5) * rel);
+        if (!p.awake && rel > 3) this.events.knock?.();
         p.awake = true;
         // car loses a little speed depending on prop mass
         const loss = Math.min(0.25, p.mass * 0.06);
@@ -322,8 +350,8 @@ export class Car {
     const fz = Math.cos(this.heading);
     const rx = Math.cos(this.heading);
     const rz = -Math.sin(this.heading);
-    const back = -0.95;
-    const side = 0.62;
+    const back = -0.35 * this.length;
+    const side = 0.23 * this.length;
     return [
       new THREE.Vector3(this.x + fx * back + rx * side, this.y, this.z + fz * back + rz * side),
       new THREE.Vector3(this.x + fx * back - rx * side, this.y, this.z + fz * back - rz * side),

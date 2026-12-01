@@ -1,0 +1,32 @@
+export type Lang = 'no' | 'en';
+
+export interface ProjectText {
+  title: string;
+  customer: string;
+  /** Optional one-liner shown under the title. */
+  tagline?: string;
+  /** Markdown: paragraphs, `- lists`, **bold**, *italic*, [links](https://…). */
+  customerText: string;
+  projectText: string;
+  roles: { title: string; text: string }[];
+}
+
+export interface ProjectSource {
+  slug: string;
+  /** 'YYYY-MM' */
+  from: string;
+  /** 'YYYY-MM', or undefined while ongoing. */
+  to?: string;
+  /** 'major' sits on the ring road; 'minor' is hidden further out. */
+  size: 'major' | 'minor';
+  /** Path under public/, e.g. 'covers/my-project.jpg'. */
+  cover?: string;
+  coverAlt?: string;
+  /** Optional accent colour, otherwise picked from the palette. */
+  color?: string;
+  no: ProjectText;
+  en: ProjectText;
+}
+
+/** Identity helper that gives type checking + autocomplete in project files. */
+export const project = (p: ProjectSource) => p;
