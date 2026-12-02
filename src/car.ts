@@ -43,12 +43,24 @@ export const CAR_SIZES: Partial<Record<ModelKey, number>> = {
   'car/tractor': 2.6,
 };
 
+/** Per-model handling: top speed and acceleration multipliers. */
+const HANDLING: Partial<Record<ModelKey, { speed: number; accel: number }>> = {
+  'car/race': { speed: 1.35, accel: 1.4 },
+  'car/sedan-sports': { speed: 1.1, accel: 1.1 },
+  'car/tractor': { speed: 0.6, accel: 0.7 },
+  'car/firetruck': { speed: 0.9, accel: 0.85 },
+  'car/garbage-truck': { speed: 0.9, accel: 0.85 },
+};
+
 export class Car {
   root = new THREE.Group();
   private tilt = new THREE.Group();
   private body: THREE.Object3D = new THREE.Group();
   private length = 2.7;
-  private wheels: { node: THREE.Object3D; front: boolean }[] = [];
+  private wheels: { node: THREE.Object3D; front: boolean; radius: number; angle: number }[] = [];
+  /** Top speed and acceleration for the current model. */
+  maxSpeed = T.maxSpeed;
+  private accel = T.accel;
 
   x = 0;
   z = 0;
@@ -67,7 +79,6 @@ export class Car {
   airTime = 0;
 
   private groundVy = 0;
-  private wheelSpin = 0;
   private pitch = 0;
   private roll = 0;
   private prevVF = 0;
@@ -82,11 +93,18 @@ export class Car {
     this.tilt.remove(this.body);
     this.length = CAR_SIZES[key] ?? 2.7;
     this.body = model(key, { size: this.length });
+    const h = HANDLING[key] ?? { speed: 1, accel: 1 };
+    this.maxSpeed = T.maxSpeed * h.speed;
+    this.accel = T.accel * h.accel;
     this.wheels = [];
+    this.body.updateMatrixWorld(true);
     this.body.traverse((o) => {
       if (o.name.startsWith('wheel')) {
         o.rotation.order = 'YXZ';
-        this.wheels.push({ node: o, front: o.name.includes('front') });
+        // Real radius in metres, so big wheels turn slower than small ones.
+        const size = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+        const radius = Math.max(0.2, size.y / 2);
+        this.wheels.push({ node: o, front: o.name.includes('front'), radius, angle: 0 });
       }
     });
     this.tilt.add(this.body);
@@ -130,7 +148,7 @@ export class Car {
     if (this.grounded) {
       // --- longitudinal ---
       if (input.throttle) {
-        const a = T.accel * (1 - 0.25 * this.drift) * (vF < 0 ? 1.6 : 1);
+        const a = this.accel * (1 - 0.25 * this.drift) * (vF < 0 ? 1.6 : 1);
         vF += a * dt;
       }
       if (input.brake) {
@@ -138,8 +156,8 @@ export class Car {
         else vF = Math.max(-T.reverseMax, vF - T.reverseAccel * dt);
       }
       if (input.drift) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 4 * dt); // handbrake drag
-      const top = this.world.surfaceAt(this.x, this.z) === 'grass' ? 24 : T.maxSpeed;
-      const drag = (T.accel / (top * top)) * vF * Math.abs(vF);
+      const top = this.world.surfaceAt(this.x, this.z) === 'grass' ? Math.min(24, this.maxSpeed) : this.maxSpeed;
+      const drag = (this.accel / (top * top)) * vF * Math.abs(vF);
       vF -= drag * dt;
       if (!input.throttle && !input.brake) vF -= Math.sign(vF) * Math.min(Math.abs(vF), T.rolling * dt);
 
@@ -153,7 +171,7 @@ export class Car {
       // --- steering ---
       const sf = Math.min(1, Math.abs(vF) / 6);
       const dir = Math.abs(vF) < 0.1 ? 0 : Math.sign(vF);
-      const highSpeedDamp = 1 - 0.3 * Math.min(1, speed / T.maxSpeed);
+      const highSpeedDamp = 1 - 0.3 * Math.min(1, speed / this.maxSpeed);
       const yawTarget = input.steer * T.steer * sf * dir * highSpeedDamp * (1 + (T.driftSteer - 1) * this.drift);
       this.yawRate += (yawTarget - this.yawRate) * Math.min(1, dt * (this.drift > 0.3 ? 5 : 10));
     } else {
@@ -336,10 +354,12 @@ export class Car {
     this.tilt.rotation.set(this.pitch, 0, this.roll);
 
     // Wheels
-    this.wheelSpin += (vF * dt) / 0.35;
     const steerAngle = input.steer * 0.5 + (this.drift > 0.3 ? -Math.sign(this.slip) * 0.25 * this.drift : 0);
     for (const w of this.wheels) {
-      w.node.rotation.x = this.wheelSpin;
+      // Each wheel turns by its own radius, capped per step so big blocky
+      // tyres (the tractor) don't strobe, which read as the screen shaking.
+      w.angle += THREE.MathUtils.clamp((vF * dt) / w.radius, -0.22, 0.22);
+      w.node.rotation.x = w.angle;
       if (w.front) w.node.rotation.y = steerAngle;
     }
   }

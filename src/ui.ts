@@ -29,14 +29,19 @@ export class UI {
   private mini = $<HTMLCanvasElement>('minimap');
   private miniBg?: HTMLCanvasElement;
   currentSlug: string | null = null;
+  /** Opened from the list: stays open until closed, even outside its zone. */
+  pinned = false;
   onListOpen?: () => void;
   onListClose?: () => void;
-  onPanelClose?: () => void;
+  onPanelClose?: (slug: string | null) => void;
+  /** A card in the list was picked. */
+  onPick?: (p: Project) => void;
 
   constructor(private projects: Project[]) {
     $('panel-close').addEventListener('click', () => {
+      const slug = this.currentSlug;
       this.hideProject();
-      this.onPanelClose?.();
+      this.onPanelClose?.(slug);
     });
     $('list-close').addEventListener('click', () => this.closeList());
     $('list').addEventListener('click', (e) => {
@@ -125,8 +130,9 @@ export class UI {
     }
   }
 
-  showProject(p: Project) {
+  showProject(p: Project, pinned = false) {
     if (this.currentSlug === p.slug) return;
+    this.pinned = pinned;
     this.currentSlug = p.slug;
     const body = $('panel-body');
     body.replaceChildren();
@@ -139,6 +145,7 @@ export class UI {
 
   hideProject() {
     this.currentSlug = null;
+    this.pinned = false;
     this.panel.classList.remove('on');
     this.panel.setAttribute('aria-hidden', 'true');
   }
@@ -151,27 +158,38 @@ export class UI {
       ...this.projects.map((p) => {
         const li = el('li');
         li.id = `p-${p.slug}`;
-        const found = discovered.has(p.slug);
-        const art = el('article');
-        this.fill(art, p, 'h3');
-        if (found || p.size === 'minor') {
-          const tag = el('p', [found ? t('found') : '', p.size === 'minor' && !found ? t('hidden') : ''].filter(Boolean).join(' · '), 'found');
-          art.querySelector('.eyebrow')?.after(tag);
+        li.style.setProperty('--c', p.color);
+        const btn = el('button', undefined, 'card');
+        btn.type = 'button';
+        btn.append(el('h3', p.title));
+        btn.append(el('p', p.customer, 'customer'));
+        btn.append(el('p', period(p), 'period'));
+        if (p.roles.length) {
+          const ul = el('ul', undefined, 'roles');
+          for (const r of p.roles) ul.append(el('li', r.title));
+          btn.append(ul);
         }
-        li.append(art);
+        if (discovered.has(p.slug)) btn.append(el('span', '✓', 'found'));
+        btn.addEventListener('click', () => {
+          this.closeList();
+          this.onPick?.(p);
+          this.currentSlug = null;
+          this.showProject(p, true);
+        });
+        li.append(btn);
         return li;
       }),
     );
     $('list').hidden = false;
-    if (focusSlug) {
-      const target = document.getElementById(`p-${focusSlug}`);
-      if (target) {
-        target.scrollIntoView({ block: 'start' });
-        target.classList.add('focus');
-        target.querySelectorAll('details').forEach((d) => (d.open = true));
-      }
-    } else $('list-items').parentElement!.scrollTop = 0;
-    $('list-close').focus({ preventScroll: true });
+    const target = focusSlug ? document.getElementById(`p-${focusSlug}`) : null;
+    if (target) {
+      target.scrollIntoView({ block: 'center' });
+      target.classList.add('focus');
+      target.querySelector('button')?.focus({ preventScroll: true });
+    } else {
+      $('list-items').parentElement!.scrollTop = 0;
+      $('list-close').focus({ preventScroll: true });
+    }
     this.onListOpen?.();
   }
 

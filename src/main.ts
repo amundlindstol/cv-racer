@@ -182,10 +182,16 @@ async function main() {
     clock.getDelta();
     canvas.focus();
   };
-  ui.onPanelClose = () => (dismissedSlug = ui.currentSlug ?? dismissedSlug);
+  ui.onPanelClose = (slug) => (dismissedSlug = slug ?? dismissedSlug);
+  // Opening from the list should show the card even if it was closed in the zone.
+  ui.onPick = () => {
+    dismissedSlug = null;
+    if (!playing) start();
+  };
 
   const touch = $('touch');
   const start = () => {
+    if (playing) return;
     playing = true;
     input.enabled = true;
     ui.startGame();
@@ -368,7 +374,7 @@ async function main() {
       } else {
         dwellSlug = null;
         dismissedSlug = inside ? dismissedSlug : null;
-        if (ui.currentSlug) ui.hideProject();
+        if (ui.currentSlug && !ui.pinned) ui.hideProject();
       }
 
       // --- garage ---
@@ -383,7 +389,7 @@ async function main() {
     }
 
     // --- camera ---
-    const speedK = Math.min(1, car.speed / 34);
+    const speedK = Math.min(1, car.speed / car.maxSpeed);
     const look = new THREE.Vector3(car.x + car.vx * 0.32, car.y * 0.5, car.z + car.vz * 0.32);
     camTarget.lerp(look, 1 - Math.exp(-4 * dt));
     const portrait = camera.aspect < 0.9 ? 1.25 : 1;
@@ -405,7 +411,7 @@ async function main() {
   };
   tick();
 
-  if (import.meta.env.DEV) Object.assign(window, { __game: { car, track, world, achievements, garage, ui, tick, input } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { camera, car, track, world, achievements, garage, ui, tick, input } });
 }
 
 main().catch((err) => {
