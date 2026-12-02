@@ -2,10 +2,11 @@ import { project } from '../types';
 
 export default project({
   slug: 'mattilsynets-starter-repository',
-  from: '2021-10',
-  to: '2021-11',
+  from: '2021-09',
+  to: '2021-10',
   // 'major' = on the ring road, 'minor' = hidden further out in the woods.
   size: 'major',
+  tech: ['Kotlin', 'Spring Boot', 'Spring Security', 'PostgreSQL', 'Flyway', 'Docker', 'Keycloak', 'OAuth 2.0', 'Swagger'],
   cover: undefined,
   coverAlt: ``,
   no: {

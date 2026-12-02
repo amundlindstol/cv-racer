@@ -6,6 +6,7 @@ export default project({
   to: '2022-07',
   // 'major' = on the ring road, 'minor' = hidden further out in the woods.
   size: 'major',
+  tech: ['Kotlin', 'Spring Boot', 'PostgreSQL', 'RabbitMQ', 'React', 'TypeScript', 'Kubernetes', 'Helm', 'Jenkins', 'Keycloak', 'Maskinporten', 'ID-porten', 'Grafana', 'Kibana'],
   cover: undefined,
   coverAlt: `alt`,
   no: {
@@ -18,15 +19,20 @@ Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om re
 
 Den tekniske løsningen er tjenesteorientert, bygget på en moderne plattform på Kubernetes. Løsningen er utviklet i Kotlin på Spring Boot, med et brukergrensesnitt utviklet i React.`,
     roles: [
-      { title: `DevSecOps`, text: `Amund har utviklet backend-løsningene i Kotlin med Spring Boot, med kommunikasjon over HTTP gjennom REST-grensesnitt. Grensesnittet bruker en generisk deserialisering og serialisering for å kunne benytte samme api for søknad om ulike helsesertifikater. Det ble også utviklet en egen hendelsesbasert arkitektur med PostgreSQL samtidig som det ble integrert mot RabbitMQ.
+      { title: `Fullstack-utvikler`, text: `I et team på 6–7 utviklet Amund backend-løsningene i Kotlin med Spring Boot, med kommunikasjon over HTTP gjennom REST-grensesnitt. Grensesnittet bruker generisk deserialisering og serialisering, slik at samme API kan benyttes for søknad om ulike helsesertifikater. API-ene brukes både av eksterne næringsaktører, autentisert via Maskinporten, og av Mattilsynets interne saksbehandlere i eget saksbehandlingssystem. Versjonering er løst med expand-contract for interne API-er og eksplisitt versjonering av eksterne.
 
-Systemet testes med enhetstester gjennom JUnit, modulbasert integrasjonstester ved RestAssured, samt integrasjonstester mellom systemer. Det dokumenteres for brukere gjennom automatisk generert dokumentasjon gjennom Swagger. Det bygges med Gradle og Jenkins inn i Docker-images som deployes på Kubernetes, gitt at pipelinen passerer testing- og sikkerhetskrav. Postgres ble brukt som database i dette prosjektet.
+Amund stod for datamodelleringen og brukte PostgreSQL gjennom hele systemet, med indeksering og jsonb for ustrukturerte data på tvers av ulike sertifikatsøknader. Han utviklet en egen hendelsesbasert arkitektur på PostgreSQL, med polling, retry og tilstandshåndtering som skiller innsending av søknader fra behandlingen av dem, og integrerte den mot RabbitMQ. Feilhåndtering ble løst med varsling og en egenutviklet retry-mekanisme. Resultatet var automatisk behandling av søknader om eksportsertifikater.
 
-Amund har utviklet på frontend-løsningene i JavaScript med React. Han har brukt Redux for håndtering av state, React Hook Form for håndtering av skjema og React Router for ruting. Brukervennlighet var et fokus, og styling ble i hovedsak gjennomført med styled-components og standard CSS. Brukergrensesnittet testes ved bruk av Jest. Brukergrensesnittet bruker en reactive spring gateway for å nå backenden.
+Systemet testes med enhetstester i JUnit, modulbaserte integrasjonstester med RestAssured og integrasjonstester mellom systemer, og Amund jobbet testdrevet. API-ene dokumenteres automatisk med Swagger.
 
-Autentisering til løsningen skjer med OAuth 2.0 og JWT tokens gjennom Keycloak, med integrasjon til tredjeparter som Maskinporten og ID-Porten. Det måtte også lages et avgiversystem som gjorde at en virksomhet kunne velge å representere andre dersom dette ble delegert i Altinn. Systemet overvåkes gjennom bruk av Grafana og Kibana med ElasticSearch.
+Amund har utviklet frontend-løsningene i TypeScript med React. Han har brukt Redux for håndtering av state, React Hook Form for skjema og React Router for ruting. Brukervennlighet var et fokus, og styling ble i hovedsak gjort med styled-components og standard CSS. Brukergrensesnittet testes med Jest og bruker en reactive spring gateway for å nå backenden.
 
-Teamet har jobbet smidig med kort vei til produksjon og fulgt DevOps prinsippene. Et stort fokus på å prioritere QA og holde Jira oppdatert har vært til stor hjelp for å holde flyten og smidigheten oppe. Det var viktig for prosjektet å bruke Confluence for å få dokumentert overordnet arkitektur og viktige avgjørelser. Prosjektet skulle initielt benytte en mikrotjenestearkitektur, men det ble faset ut til fordel for en vertikal arkitektur med isolerte mikrodomener, som eventuelt kunne dras ut i mindre applikasjoner. Dette ble gjort for å minimere vedlikehold.` },
+Amund utviklet også et avgiversystem som gjør at en virksomhet kan representere andre når dette er delegert i Altinn.` },
+      { title: `DevSecOps`, text: `Amund bygde leveransepipelinen med Gradle og Jenkins. Den bygger Docker-images som deployes på Kubernetes (Helm), gitt at pipelinen passerer test- og sikkerhetskrav. Systemet overvåkes med Grafana og Kibana på Elasticsearch.
+
+Autentisering til løsningen skjer med OAuth 2.0 og JWT-tokens gjennom Keycloak, med integrasjon mot fellesløsninger som Maskinporten og ID-porten.
+
+Teamet jobbet smidig med kort vei til produksjon og fulgte DevOps-prinsippene. Et stort fokus på å prioritere QA og holde Jira oppdatert var til stor hjelp for å holde flyten og smidigheten oppe. Confluence ble brukt til å dokumentere overordnet arkitektur og viktige avgjørelser. Prosjektet skulle først benytte en mikrotjenestearkitektur, men det ble faset ut til fordel for en vertikal arkitektur med isolerte mikrodomener som eventuelt kan trekkes ut i mindre applikasjoner. Dette ble gjort for å redusere vedlikeholdskostnadene.` },
     ],
   },
   en: {
@@ -39,15 +45,20 @@ The roles of the Norwegian Food Safety Authority are to develop proposals for, m
 
 The technical solution is service-oriented, built on a modern platform on Kubernetes. The solution is developed in Kotlin on Spring Boot, with a user interface developed in React.`,
     roles: [
-      { title: `DevSecOps`, text: `Amund has developed the backend solutions in Kotlin with Spring Boot, with communication over HTTP through a REST interface. The interface uses generic deserialization and serialization to enable the use of the same API for applications for various health certificates. An event-based architecture was also developed with PostgreSQL while integrating with RabbitMQ.
+      { title: `Full-stack developer`, text: `In a team of 6–7, Amund developed the backend in Kotlin with Spring Boot, communicating over HTTP through REST interfaces. The interface uses generic deserialization and serialization, so the same API can be used to apply for different health certificates. The APIs are used both by external businesses, authenticated through Maskinporten, and by the Food Safety Authority's own caseworkers in their case-handling system. Versioning uses expand-contract for internal APIs and explicit versioning for external ones.
 
-The system is tested with unit tests through JUnit, module-based integration tests using RestAssured, as well as integration tests between systems. It is documented for users through automatically generated documentation via Swagger. It is built with Gradle and Jenkins into Docker images that are deployed on Kubernetes, provided that the pipeline passes testing and security requirements. Postgres was used as the database in this project.
+Amund owned the data modelling and used PostgreSQL throughout the system, with indexing and jsonb for unstructured data across the different certificate applications. He built an event-based architecture on PostgreSQL, with polling, retries and state handling that separates receiving applications from processing them, and integrated it with RabbitMQ. Errors are handled with alerting and a custom retry mechanism. The result was automatic processing of export certificate applications.
 
-Amund has developed the frontend solutions in JavaScript using React. He has used Redux for state management, React Hook Form for form handling, and React Router for routing. Usability was a focus, and styling was primarily done with styled-components and standard CSS. The user interface is tested using Jest. The user interface uses a reactive spring gateway to access the backend.
+The system is tested with unit tests in JUnit, module-level integration tests with RestAssured and integration tests between systems, and Amund worked test-driven. The APIs are documented automatically with Swagger.
 
-Authentication to the solution is done with OAuth 2.0 and JWT tokens through Keycloak, with integration to third parties such as Maskinporten and ID-Porten. A donor system also had to be created to allow a business to choose to represent others if this was delegated in Altinn. The system is monitored using Grafana and Kibana with ElasticSearch.
+Amund built the frontend in TypeScript with React, using Redux for state, React Hook Form for forms and React Router for routing. Usability was a focus, and styling was mainly done with styled-components and plain CSS. The UI is tested with Jest and reaches the backend through a reactive Spring gateway.
 
-The team has worked agilely with a short path to production and followed the DevOps principles. A major focus on prioritizing QA and keeping Jira updated has been of great help in maintaining the flow and agility. It was important for the project to use Confluence to document the overarching architecture and key decisions. The project was initially supposed to use a microservices architecture, but this was phased out in favor of a vertical architecture with isolated microdomains, which could potentially be extracted into smaller applications. This was done to minimize maintenance.` },
+Amund also built a delegation system that lets a business act on behalf of others when this has been delegated in Altinn.` },
+      { title: `DevSecOps`, text: `Amund built the delivery pipeline with Gradle and Jenkins. It builds Docker images that are deployed to Kubernetes (Helm), provided the pipeline passes test and security requirements. The system is monitored with Grafana and Kibana on Elasticsearch.
+
+Authentication uses OAuth 2.0 and JWT tokens through Keycloak, integrated with the national common services Maskinporten and ID-porten.
+
+The team worked agile with a short path to production and followed DevOps principles. A strong focus on prioritising QA and keeping Jira up to date helped keep the flow going. Confluence was used to document the overall architecture and key decisions. The project first set out to use microservices, but moved to a vertical architecture with isolated micro-domains that can later be split into smaller applications. This was done to lower maintenance costs.` },
     ],
   },
 });

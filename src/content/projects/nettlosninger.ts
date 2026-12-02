@@ -6,6 +6,7 @@ export default project({
   to: '2025-01',
   // 'major' = on the ring road, 'minor' = hidden further out in the woods.
   size: 'major',
+  tech: ['Java', 'TypeScript', 'SvelteKit', 'Enonic XP', 'GraphQL', 'GCP', 'Terraform', 'Docker', 'Nginx', 'GitHub Actions', 'Playwright', 'WCAG', 'XState', 'Entra ID'],
   cover: 'covers/nettlosninger.png',
   coverAlt: ``,
   no: {
@@ -31,7 +32,6 @@ Integrasjoner
 Amund har integrert CMSet med høringssystemet fra Utdanningsdirektoratet. Han har også integrert CMSet med MAKE for automatisk utsendelse av nyhetsbrev basert på innhold, nyheter og aktive regelverksprosesser. Han har samarbeidet tett med MAKE for å få på plass en RSS-strøm som brukes for å sende skedulerte og personifiserte nyhetsbrev.
 
 Amund har integrert CMSet med kritiske csv filer som genereres nattlig av legacy systemet på Mattilsynet. Integrasjonen ble gjort ved å skrive isolert Java-kode som henter ned filene og transformerer de til Json format for å enkelt kunne bytte ut løsningen i fremtiden. Skedulering med retry-logikk og varsling ble benyttet for å øke hastighet og redusere risiko.
-PR på kildekoden til CMSet
 
 Blåskjellvarsel
 Amund har laget en ny løsning for blåskjellvarsel. Løsningen skulle erstatte en mobil-app med kart, og oversikten på gammel nettside. Datagrunnlaget besto av excel ark på ulike format som blir mottatt jevnlig på e-post. Dataen måtte så plottes manuelt inn i 3 forskjellige systemer. Siden vi hadde kort deadline ble det laget en dynamisk excel mal som kunne lastes opp i CMSet. Løsningen består også av en mobil-vennlig OpenLayers kart-modul.
@@ -49,7 +49,10 @@ Skjema
 Amund har bidratt til å utvikle en avansert skjemabygger som gjør det mulig for alle med tilgang til å opprette skjemaer i CMSet. Applikasjonen har også mulighet for flere valideringer for alle mulige inputfelter ved bruk av Ajv schema validator. Skjemabyggeren har også mulighet for bildeopplasting og addresseoppslag med validering, og fungerer uten Javascript på klientside. Skjemaet kan sendes inn til hvilket som helst API, eller sendes på e-post dersom mottaker mangler infrastruktur.
 
 Vedlikehold
-Amund har gjennomført flere store refaktoreringer og oppdateringer for å sørge for en lengre levetid for prosjektet. Han har blant annet samlet alt relatert til GraphQL i en egen adapter-pakke for å holde logikk separert og potensielt kunne publisere pakka slik at hvem som helst kan hente informasjon fra mattilsynet.no uten å skrive en linje GraphQL. En versjon av denne adapter-løsningen ble også opprettet for Next av CMS leverandøren. Han samlet også flere prosjekter inn i et monorepo uten å miste Git-historikk, og opprettet automatiske jobber som gjør deler av monorepoet opensource.` },
+Amund har gjennomført flere store refaktoreringer og oppdateringer for å sørge for en lengre levetid for prosjektet. Han har blant annet samlet alt relatert til GraphQL i en egen adapter-pakke for å holde logikk separert og potensielt kunne publisere pakka slik at hvem som helst kan hente informasjon fra mattilsynet.no uten å skrive en linje GraphQL. En versjon av denne adapter-løsningen ble også opprettet for Next av CMS leverandøren. Han samlet også flere prosjekter inn i et monorepo uten å miste Git-historikk, og opprettet automatiske jobber som gjør deler av monorepoet opensource.
+
+KI-verktøy
+Amund brukte GitHub Copilot med kundens lisens og i tråd med kundens retningslinjer. Han brukte det til utkast og til å generere testcaser, i små og spissede endringer, og gjennomgikk og endret all kode selv. Sensitive filer, som .env, ble ekskludert, slik at hemmeligheter aldri ble sendt til verktøyet.` },
       { title: `DevSecOps`, text: `Infrastruktur og CI/CD
 Amund har hatt ansvar for alt av CI/CD og infrastruktur i teamet. Kort tid etter oppstart sørget han for at teamet var det første som flyttet eksisterende infrastruktur fra on-prem til GCP. Dette ble gjennomført ved bruk av terraform, docker og Github Actions. Amund har satt opp flere servere for å løse problemer for teamet. Han har blant annet satt opp en NGINX reverse proxy, Unleash feature toggle, og en FTPS server for å raskt kunne løse en kritisk mangel med integrasjon til legacy systemet.
 
@@ -86,7 +89,6 @@ Integrations
 Amund has integrated the CMS with the hearing system from the Norwegian Directorate for Education and Training. He has also integrated the CMS with MAKE for automatic distribution of newsletters based on content, news, and active regulatory processes. He has worked closely with MAKE to implement an RSS feed that is used to send scheduled and personalized newsletters.
 
 Amund has integrated the CMS with critical csv files that are generated nightly by the legacy system at the Norwegian Food Safety Authority. The integration was done by writing isolated Java code that downloads the files and transforms them into Json format to easily replace the solution in the future. Scheduling with retry logic and notifications was used to increase speed and reduce risk.
-PR on the source code for the CMS
 
 Mussel Warning
 Amund has created a new solution for mussel warnings. The solution was to replace a mobile app with a map, and the overview on the old website. The data foundation consisted of Excel sheets in various formats that are regularly received via email. The data then had to be manually plotted into 3 different systems. Since we had a tight deadline, a dynamic Excel template was created that could be uploaded to the CMS. The solution also includes a mobile-friendly OpenLayers map module.
@@ -104,7 +106,10 @@ Form
 Amund has contributed to developing an advanced form builder that enables anyone with access to create forms in the CMS. The application also supports multiple validations for all possible input fields using the Ajv schema validator. The form builder also allows for image uploads and address lookups with validation, and works without Javascript on the client side. The form can be submitted to any API, or sent via email if the recipient lacks infrastructure.
 
 Maintenance
-Amund has conducted several major refactorings and updates to ensure a longer lifespan for the project. Among other things, he has consolidated everything related to GraphQL into a separate adapter package to keep logic separated and potentially publish the package so that anyone can retrieve information from mattilsynet.no without writing a line of GraphQL. A version of this adapter solution was also created for Next by the CMS provider. He also gathered several projects into a monorepo without losing Git history, and set up automatic jobs that make parts of the monorepo open source.` },
+Amund has conducted several major refactorings and updates to ensure a longer lifespan for the project. Among other things, he has consolidated everything related to GraphQL into a separate adapter package to keep logic separated and potentially publish the package so that anyone can retrieve information from mattilsynet.no without writing a line of GraphQL. A version of this adapter solution was also created for Next by the CMS provider. He also gathered several projects into a monorepo without losing Git history, and set up automatic jobs that make parts of the monorepo open source.
+
+AI tools
+Amund used GitHub Copilot under the customer's licence and in line with the customer's guidelines. He used it for drafts and for generating test cases, in small and focused changes, and reviewed and edited all code himself. Sensitive files such as .env were excluded, so secrets were never sent to the tool.` },
       { title: `DevSecOps`, text: `Infrastructure and CI/CD
 Amund has been responsible for all CI/CD and infrastructure in the team. Shortly after starting, he ensured that the team was the first to move existing infrastructure from on-prem to GCP. This was carried out using terraform, docker, and Github Actions. Amund has set up several servers to solve problems for the team. Among other things, he has set up an NGINX reverse proxy, Unleash feature toggle, and an FTPS server to quickly resolve a critical deficiency with integration to the legacy system.
 

@@ -1,6 +1,7 @@
 import type { Project } from './data/projects';
-import { formatMonth, formatTime, t } from './i18n';
+import { formatMonth, formatTime, lang, t } from './i18n';
 import { renderMarkdown } from './markdown';
+import { PROFILE } from './content/profile';
 import type { Track } from './track';
 import { WORLD, type World } from './world';
 
@@ -11,6 +12,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
   if (text) e.textContent = text;
   if (cls) e.className = cls;
   return e;
+}
+
+function chips(items: readonly string[]) {
+  const ul = el('ul', undefined, 'chips');
+  for (const x of items) ul.append(el('li', x));
+  return ul;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -37,6 +44,7 @@ export class UI {
   onPanelClose?: (slug: string | null) => void;
 
   constructor(private projects: Project[]) {
+    this.renderProfile();
     $('panel-close').addEventListener('click', () => {
       const slug = this.currentSlug;
       this.hideProject();
@@ -58,8 +66,27 @@ export class UI {
     });
   }
 
+  /** Core skills on the intro card and at the top of the project list. */
+  renderProfile() {
+    $('intro-skills').replaceChildren(...PROFILE.top.map((x) => el('li', x)));
+    const L = lang;
+    const root = $('profile');
+    const h = el('h3', t('coreSkills'));
+    h.id = 'profile-title';
+    const groups = el('dl', undefined, 'skill-groups');
+    for (const g of PROFILE.groups) {
+      const dd = el('dd');
+      dd.append(chips(g.items));
+      groups.append(el('dt', g[L]), dd);
+    }
+    const facts = el('dl', undefined, 'facts');
+    for (const [k, v] of PROFILE[L].facts) facts.append(el('dt', k), el('dd', v));
+    root.replaceChildren(h, el('p', PROFILE[L].summary, 'summary'), groups, facts);
+  }
+
   setProjects(projects: Project[]) {
     this.projects = projects;
+    this.renderProfile();
     const slug = this.currentSlug;
     if (slug) {
       this.currentSlug = null;
@@ -117,6 +144,11 @@ export class UI {
     const meta = el('dl', undefined, 'meta');
     meta.append(el('dt', t('customer')), el('dd', p.customer), el('dt', t('period')), el('dd', period(p)));
     root.append(meta);
+    if (p.tech?.length) {
+      const s = el('section', undefined, 'tech');
+      s.append(el('h4', t('tech')), chips(p.tech));
+      root.append(s);
+    }
     if (p.projectText) {
       const s = el('section', undefined, 'md');
       s.append(el('h4', t('aboutProject')), renderMarkdown(p.projectText));

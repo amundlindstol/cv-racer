@@ -6,6 +6,7 @@ export default project({
   to: '2021-10',
   // 'major' = on the ring road, 'minor' = hidden further out in the woods.
   size: 'major',
+  tech: ['Java EE', 'Oracle', 'Hibernate', 'WildFly', 'SOAP', 'REST', 'Jenkins', 'Groovy', 'Keycloak', 'Docker'],
   cover: undefined,
   coverAlt: ``,
   no: {

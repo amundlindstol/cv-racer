@@ -9,6 +9,7 @@ export interface Project extends ProjectText {
   size: ProjectSource['size'];
   cover?: string;
   coverAlt?: string;
+  tech?: string[];
   color: string;
 }
 

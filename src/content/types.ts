@@ -22,6 +22,8 @@ export interface ProjectSource {
   /** Path under public/, e.g. 'covers/my-project.jpg'. */
   cover?: string;
   coverAlt?: string;
+  /** Key technologies, shown as chips on the project page. */
+  tech?: string[];
   /** Optional accent colour, otherwise picked from the palette. */
   color?: string;
   no: ProjectText;

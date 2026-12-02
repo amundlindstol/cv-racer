@@ -6,6 +6,7 @@ export default project({
   to: '2022-08',
   // 'major' = on the ring road, 'minor' = hidden further out in the woods.
   size: 'major',
+  tech: ['React', 'TypeScript', 'Redux', 'Material UI', 'Highcharts', 'Tailwind CSS', 'Azure DevOps', 'Jest'],
   cover: undefined,
   coverAlt: `alt`,
   no: {

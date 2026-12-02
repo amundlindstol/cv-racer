@@ -3,9 +3,10 @@ import { project } from '../types';
 export default project({
   slug: 'syntetisk-testdata',
   from: '2021-06',
-  to: '2021-10',
+  to: '2021-09',
   // 'major' = on the ring road, 'minor' = hidden further out in the woods.
   size: 'major',
+  tech: ['Python', 'SQLAlchemy', 'Oracle', 'PostgreSQL', 'Docker', 'PyTest', 'GDPR'],
   cover: undefined,
   coverAlt: `alt`,
   no: {
