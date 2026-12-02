@@ -1373,3 +1373,37 @@ body.touch #panel {
     margin-left: auto;
   }
 }
+
+/* Project list button: full label, a shorter one on phones, an icon on the narrowest. */
+#open-list .short,
+#open-list .ico {
+  display: none;
+}
+@media (max-width: 640px) {
+  #open-list .long {
+    display: none;
+  }
+  #open-list .short {
+    display: inline;
+  }
+  #hud .hud-actions {
+    gap: 5px;
+  }
+  /* Name on two lines so the buttons fit. */
+  #hud .brand strong {
+    width: min-content;
+    white-space: normal;
+    line-height: 1.05;
+  }
+}
+@media (max-width: 360px) {
+  #open-list .short {
+    display: none;
+  }
+  #open-list .ico {
+    display: inline;
+  }
+  .brand strong {
+    font-size: 14px;
+  }
+}
