@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { Achievements, konami } from './achievements';
-import { Sound } from './audio';
+import { Sound, TRACKS } from './audio';
 import { loadModels } from './assets';
 import { Car } from './car';
 import type { Lang } from './content/types';
@@ -211,26 +211,51 @@ async function main() {
   ui.ready(start, () => ui.openList(discovered));
   $('reset').addEventListener('click', () => resetCar());
 
-  // Sound toggle: HUD button or M.
+  // Sound panel (HUD button). Shortcuts: M = music on/off, N = next song.
   const soundBtn = $('sound');
+  const soundPanel = $('sound-panel');
+  const sfxToggle = $('sfx-toggle') as HTMLInputElement;
+  const musicToggle = $('music-toggle') as HTMLInputElement;
   const showSound = () => {
-    soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
-    soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+    soundBtn.textContent = sound.enabled ? (sound.musicOn ? '🎵' : '🔊') : '🔇';
+    sfxToggle.checked = sound.sfxOn;
+    musicToggle.checked = sound.musicOn;
+    $('track-title').textContent = sound.trackTitle;
+    $('track-n').textContent = `${sound.track + 1} / ${TRACKS.length}`;
   };
-  const toggleSound = () => {
-    sound.toggle();
-    showSound();
-    ui.toast(t(sound.enabled ? 'soundOn' : 'soundOff'), 1400);
-  };
+  sound.onChange = showSound;
   showSound();
+  const setPanel = (open: boolean) => {
+    soundPanel.hidden = !open;
+    soundBtn.setAttribute('aria-expanded', String(open));
+  };
   soundBtn.addEventListener('click', () => {
-    toggleSound();
-    canvas.focus();
+    sound.start();
+    setPanel(soundPanel.hidden);
+  });
+  sfxToggle.addEventListener('change', () => sound.setSfx(sfxToggle.checked));
+  musicToggle.addEventListener('change', () => sound.setMusic(musicToggle.checked));
+  $('track-prev').addEventListener('click', () => sound.next(-1));
+  $('track-next').addEventListener('click', () => sound.next(1));
+  document.addEventListener('pointerdown', (e) => {
+    if (!soundPanel.hidden && !(e.target as Element).closest('.sound-wrap')) setPanel(false);
   });
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    toggleSound();
+    if (e.key === 'Escape' && !soundPanel.hidden) {
+      setPanel(false);
+      canvas.focus();
+      return;
+    }
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'checkbox') return;
+    if (e.target instanceof HTMLTextAreaElement) return;
+    if (e.code === 'KeyM') {
+      sound.setMusic(!sound.musicOn);
+      ui.toast(t(sound.musicOn ? 'musicOn' : 'musicOff'), 1400);
+    } else if (e.code === 'KeyN') {
+      sound.next(1);
+      ui.toast(`🎵 ${sound.trackTitle}`, 2000);
+    }
   });
   $('open-list').addEventListener('click', () => ui.openList(discovered));
 

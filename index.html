@@ -57,7 +57,24 @@
           <button data-lang="no" aria-pressed="true">NO</button>
           <button data-lang="en" aria-pressed="false">EN</button>
         </div>
-        <button id="sound" class="chip icon" aria-pressed="true" data-i18n-aria="sound" aria-label="Lyd">🔊</button>
+        <div class="sound-wrap">
+          <button id="sound" class="chip icon" aria-expanded="false" aria-controls="sound-panel" data-i18n-aria="sound" aria-label="Lyd og musikk">🔊</button>
+          <div id="sound-panel" class="sound-panel" role="dialog" aria-labelledby="sound-title" hidden>
+            <h3 id="sound-title" data-i18n="soundTitle">Lyd</h3>
+            <label class="switch"><input type="checkbox" id="sfx-toggle" /><span class="track" aria-hidden="true"></span><span data-i18n="sfx">Lydeffekter</span></label>
+            <label class="switch"><input type="checkbox" id="music-toggle" /><span class="track" aria-hidden="true"></span><span data-i18n="music">Musikk</span></label>
+            <div class="now-playing">
+              <button id="track-prev" class="np-btn" data-i18n-aria="prevSong" aria-label="Forrige sang">⏮</button>
+              <div class="np-text">
+                <span class="np-label" data-i18n="nowPlaying">Spilles nå</span>
+                <strong id="track-title" aria-live="polite"></strong>
+                <span id="track-n" class="np-n"></span>
+              </div>
+              <button id="track-next" class="np-btn" data-i18n-aria="nextSong" aria-label="Neste sang">⏭</button>
+            </div>
+            <p class="sound-keys"><span class="kbd">M</span> <span data-i18n="kMusic">musikk av/på</span> <span class="kbd">N</span> <span data-i18n="kNext">neste sang</span></p>
+          </div>
+        </div>
         <button id="open-list" class="chip" data-i18n="allProjects">Alle prosjekter</button>
         <button id="reset" class="chip" data-i18n="reset" data-i18n-aria="resetCar">Tilbakestill</button>
       </div>

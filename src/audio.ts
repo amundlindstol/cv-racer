@@ -1,38 +1,77 @@
 /**
- * Game sound: engine and tyre loops driven by the car, background music,
- * and one-shots for crashes and unlocks. Web Audio, started on the first
- * user gesture. The on/off choice is saved in localStorage.
+ * Game sound: engine and tyre loops driven by the car, a background music
+ * playlist, and one-shots for crashes and unlocks. Web Audio, started on the
+ * first user gesture. Effects and music can be switched off separately; the
+ * choice is saved in localStorage.
  */
 
 const KEY = "cv-drive:sound";
 const url = (f: string) => `${import.meta.env.BASE_URL}audio/${f}`;
 
+/** Playlist in play order. The first song plays first on every visit. */
+export const TRACKS = [
+  { title: "Amund ordner biffen", file: "music/amund-ordner-biffen.mp3" },
+  { title: "Amund på Rattet", file: "music/amund-pa-rattet.mp3" },
+  { title: "Low-Poly High Velocity", file: "music/low-poly-high-velocity.mp3" },
+  { title: "Fredagsdeploy i solnedgang", file: "music/fredagsdeploy-i-solnedgang.mp3" },
+] as const;
+
+const MUSIC_VOLUME = 0.32;
+
 type Loop = { src: AudioBufferSourceNode; gain: GainNode };
+type Saved = { sfx: boolean; music: boolean };
+
+function loadSaved(): Saved {
+  try {
+    const raw = localStorage.getItem(KEY);
+    // Older versions stored a single "on"/"off".
+    if (raw === "off") return { sfx: false, music: false };
+    if (raw?.startsWith("{")) {
+      const v = JSON.parse(raw) as Partial<Saved>;
+      return { sfx: v.sfx !== false, music: v.music !== false };
+    }
+  } catch {
+    /* storage blocked or bad JSON */
+  }
+  return { sfx: true, music: true };
+}
 
 export class Sound {
-  enabled: boolean;
+  sfxOn: boolean;
+  musicOn: boolean;
+  track = 0;
+  /** Called when on/off or the current song changes. */
+  onChange?: () => void;
+
   private ctx?: AudioContext;
-  private master?: GainNode;
+  private sfxGain?: GainNode;
+  private musicGain?: GainNode;
+  private audio?: HTMLAudioElement;
   private buffers = new Map<string, AudioBuffer>();
   private engine?: Loop;
   private squeal?: Loop;
-  private music?: Loop;
   private lastCrash = 0;
 
   constructor() {
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem(KEY);
-    } catch {
-      /* storage blocked */
-    }
-    this.enabled = saved !== "off";
+    const s = loadSaved();
+    this.sfxOn = s.sfx;
+    this.musicOn = s.music;
+  }
+
+  /** True when anything is audible. */
+  get enabled() {
+    return this.sfxOn || this.musicOn;
+  }
+
+  get trackTitle() {
+    return TRACKS[this.track].title;
   }
 
   /** Call from a click/tap handler: browsers only allow audio after a gesture. */
   start() {
     if (this.ctx) {
       void this.ctx.resume();
+      if (this.musicOn) this.playMusic();
       return;
     }
     const Ctx =
@@ -41,10 +80,14 @@ export class Sound {
         .webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = this.enabled ? 1 : 0;
-    this.master.connect(this.ctx.destination);
-    void this.load();
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.value = this.sfxOn ? 1 : 0;
+    this.sfxGain.connect(this.ctx.destination);
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = 0;
+    this.musicGain.connect(this.ctx.destination);
+    void this.loadEffects();
+    if (this.musicOn) this.playMusic();
   }
 
   private async buffer(file: string) {
@@ -58,7 +101,7 @@ export class Sound {
     const ctx = this.ctx!;
     const gain = ctx.createGain();
     gain.gain.value = volume;
-    gain.connect(this.master!);
+    gain.connect(this.sfxGain!);
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -67,9 +110,9 @@ export class Sound {
     return { src, gain };
   }
 
-  private async load() {
+  private async loadEffects() {
     try {
-      // Small effects first so the car sounds right away; music streams in after.
+      // Car sounds first so they work right away.
       const [engine, squeal] = await Promise.all([
         this.buffer("engine.wav"),
         this.buffer("squeal.wav"),
@@ -77,27 +120,81 @@ export class Sound {
       this.engine = this.loop(engine, 0);
       this.squeal = this.loop(squeal, 0);
       await Promise.all([this.buffer("crash.wav"), this.buffer("unlock.mp3")]);
-      this.music = this.loop(await this.buffer("music.mp3"), 0);
-      this.music.gain.gain.setTargetAtTime(0.28, this.ctx!.currentTime, 1.5);
     } catch (e) {
       console.warn("Sound failed to load", e);
     }
   }
 
-  setEnabled(on: boolean) {
-    this.enabled = on;
+  /**
+   * Music streams through an <audio> element (no need to decode whole
+   * songs into memory), routed into Web Audio for the volume fade.
+   */
+  private musicElement() {
+    if (this.audio || !this.ctx) return this.audio;
+    const a = new Audio();
+    a.preload = "auto";
+    a.crossOrigin = "anonymous";
+    a.addEventListener("ended", () => this.next());
+    this.ctx.createMediaElementSource(a).connect(this.musicGain!);
+    this.audio = a;
+    return a;
+  }
+
+  private playMusic() {
+    const a = this.musicElement();
+    if (!a || !this.ctx) return;
+    const src = url(TRACKS[this.track].file);
+    if (!a.src.endsWith(src)) a.src = src;
+    void a.play().catch(() => {
+      /* blocked until the next gesture; start() retries */
+    });
+    this.musicGain!.gain.setTargetAtTime(MUSIC_VOLUME, this.ctx.currentTime, 0.6);
+  }
+
+  private stopMusic() {
+    if (!this.ctx || !this.audio) return;
+    this.musicGain!.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+    const a = this.audio;
+    window.setTimeout(() => {
+      if (!this.musicOn) a.pause();
+    }, 400);
+  }
+
+  private save() {
     try {
-      localStorage.setItem(KEY, on ? "on" : "off");
+      localStorage.setItem(KEY, JSON.stringify({ sfx: this.sfxOn, music: this.musicOn }));
     } catch {
       /* ignore */
     }
-    if (on) this.start();
-    if (this.master && this.ctx)
-      this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.05);
+    this.onChange?.();
   }
 
-  toggle() {
-    this.setEnabled(!this.enabled);
+  setSfx(on: boolean) {
+    this.sfxOn = on;
+    this.start();
+    if (this.sfxGain && this.ctx)
+      this.sfxGain.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.05);
+    this.save();
+  }
+
+  setMusic(on: boolean) {
+    this.musicOn = on;
+    this.start();
+    if (!on) this.stopMusic();
+    this.save();
+  }
+
+  /** Change song; turns music on if it was off. */
+  next(step = 1) {
+    this.track = (this.track + step + TRACKS.length) % TRACKS.length;
+    if (this.audio) this.audio.currentTime = 0;
+    if (!this.musicOn) {
+      this.musicOn = true;
+      this.start();
+    } else if (this.ctx) {
+      this.playMusic();
+    }
+    this.save();
   }
 
   /** Per frame. `active` is false while paused or before the game starts. */
@@ -129,10 +226,10 @@ export class Sound {
 
   private play(file: string, volume: number, rate = 1) {
     const buf = this.buffers.get(file);
-    if (!buf || !this.ctx || !this.enabled) return;
+    if (!buf || !this.ctx || !this.sfxOn) return;
     const gain = this.ctx.createGain();
     gain.gain.value = volume;
-    gain.connect(this.master!);
+    gain.connect(this.sfxGain!);
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     src.playbackRate.value = rate;
@@ -160,5 +257,6 @@ export class Sound {
   suspend(hidden: boolean) {
     if (!this.ctx) return;
     void (hidden ? this.ctx.suspend() : this.ctx.resume());
+    if (this.audio && this.musicOn) void (hidden ? this.audio.pause() : this.audio.play().catch(() => {}));
   }
 }
