@@ -50,3 +50,14 @@ Sound lives in `public/audio/` (converted to mono 22 kHz for the loops, 128k MP3
 - `music.mp3`: background music, "drift phonk" by sub_clair (check its licence and add credit if it asks for one)
 - `crash.wav`: crash, from qubodup's crash sound
 - `unlock.mp3`: car unlock
+
+## Fullscreen
+A ⛶ button (and the **F** key) toggles fullscreen where the browser allows it: desktop and Android Chrome. On phones the game also goes fullscreen when you press Start. iPhone Safari has no fullscreen API for web pages, so there the player has to use Share, then "Add to Home Screen": `public/manifest.webmanifest` and the `apple-mobile-web-app-*` tags make that install open without browser bars.
+
+## SEO
+- `index.html` holds the title, description, canonical URL (`https://lindstol.dev/`, change it if the domain differs), Open Graph / Twitter tags and JSON-LD (`Person`, `ProfilePage`, `WebSite`) with the full name and the LinkedIn and GitHub links.
+- `public/og.jpg` is the share image (1200×630). `public/robots.txt` and `public/sitemap.xml` point at the domain.
+- After deploying: add the site to Google Search Console, verify it, and submit the sitemap.
+
+## Contact details
+Email and phone live in `src/contact.ts`, scrambled (XOR + hex), and only appear after a real click on "Show contact info". They are not in the HTML, the structured data or the sitemap. Scripted clicks get nothing. This stops search engines and simple scrapers, not someone who opens the page and clicks. To change them, re-encode with the same key.

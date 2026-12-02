@@ -7,6 +7,7 @@ import { Car } from './car';
 import type { Lang } from './content/types';
 import { getProjects } from './data/projects';
 import { SkidMarks, Smoke } from './effects';
+import { canFullscreen, iosBrowser, isFullscreen, onFullscreenChange, setFullscreen } from './fullscreen';
 import { Garage } from './garage';
 import { applyStatic, formatTime, lang, onLangChange, setLang, t } from './i18n';
 import { Input } from './input';
@@ -202,8 +203,36 @@ async function main() {
   ui.onPanelClose = (slug) => (dismissedSlug = slug ?? dismissedSlug);
 
   const touch = $('touch');
+
+  // Fullscreen: a button (HUD, or above the steering pad on phones) and the F key.
+  const fsButtons = [$('fs'), $('fs-touch')];
+  const showFs = () => {
+    const on = isFullscreen();
+    for (const b of fsButtons) {
+      b.textContent = on ? '✕' : '⛶';
+      b.setAttribute('aria-label', t(on ? 'exitFullscreen' : 'fullscreen'));
+    }
+  };
+  if (canFullscreen) {
+    fsButtons.forEach((b) => {
+      b.hidden = false;
+      b.addEventListener('click', () => void setFullscreen(!isFullscreen()));
+    });
+    onFullscreenChange(showFs);
+    onLangChange(showFs);
+    showFs();
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyF' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      void setFullscreen(!isFullscreen());
+    });
+  }
+  $('ios-tip').hidden = !(iosBrowser && isTouch);
+
   const start = () => {
     sound.start();
+    // On phones, hide the browser bars when the game starts (the tap counts as a user gesture).
+    if (isTouch && !playing) void setFullscreen(true);
     if (playing) return;
     playing = true;
     input.enabled = true;

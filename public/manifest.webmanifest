@@ -1,0 +1,17 @@
+{
+  "name": "Amund Berger Lindstøl",
+  "short_name": "Amund",
+  "description": "Amunds interaktive CV: kjør rundt og utforsk prosjektene.",
+  "lang": "nb",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#a7dcf5",
+  "theme_color": "#a7dcf5",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

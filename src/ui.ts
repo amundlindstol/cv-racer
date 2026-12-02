@@ -2,6 +2,7 @@ import type { Project } from './data/projects';
 import { formatMonth, formatTime, lang, t } from './i18n';
 import { renderMarkdown } from './markdown';
 import { PROFILE } from './content/profile';
+import { PUBLIC_LINKS, revealContact, type Contact } from './contact';
 import type { Track } from './track';
 import { WORLD, type World } from './world';
 
@@ -18,6 +19,40 @@ function chips(items: readonly string[]) {
   const ul = el('ul', undefined, 'chips');
   for (const x of items) ul.append(el('li', x));
   return ul;
+}
+
+/** Set after a person clicks "show contact info"; kept for the rest of the visit. */
+let contact: Contact | null = null;
+
+/** LinkedIn / GitHub links, plus contact details that appear only on click. */
+function contactRow(): HTMLElement {
+  const row = el('div', undefined, 'contact-row');
+  for (const l of PUBLIC_LINKS) {
+    const a = el('a', l.label, 'btn ghost small');
+    a.href = l.href;
+    a.target = '_blank';
+    a.rel = 'me noopener';
+    row.append(a);
+  }
+  if (contact) {
+    const c = contact;
+    const mail = el('a', c.email, 'btn ghost small');
+    mail.href = `mailto:${c.email}`;
+    const tel = el('a', c.phoneLabel, 'btn ghost small');
+    tel.href = `tel:${c.phone}`;
+    row.append(mail, tel);
+  } else {
+    const b = el('button', t('showContact'), 'btn ghost small');
+    b.type = 'button';
+    b.addEventListener('click', (e) => {
+      const c = revealContact(e);
+      if (!c) return;
+      contact = c;
+      document.querySelectorAll<HTMLElement>('.contact-row').forEach((r) => r.replaceWith(contactRow()));
+    });
+    row.append(b);
+  }
+  return row;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -81,7 +116,8 @@ export class UI {
     }
     const facts = el('dl', undefined, 'facts');
     for (const [k, v] of PROFILE[L].facts) facts.append(el('dt', k), el('dd', v));
-    root.replaceChildren(h, el('p', PROFILE[L].summary, 'summary'), groups, facts);
+    root.replaceChildren(h, el('p', PROFILE[L].summary, 'summary'), groups, facts, contactRow());
+    $('intro-links').replaceChildren(contactRow());
   }
 
   setProjects(projects: Project[]) {

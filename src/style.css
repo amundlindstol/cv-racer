@@ -1466,3 +1466,55 @@ body.touch #panel {
   opacity: 0.55;
   cursor: progress;
 }
+
+/* ---------- fullscreen, contact ---------- */
+.fs-btn[hidden] {
+  display: none;
+}
+/* On touch devices the button lives above the steering pad instead of in the HUD. */
+body.touch #fs {
+  display: none;
+}
+#fs-touch {
+  position: absolute;
+  left: 16px;
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + 92px);
+  pointer-events: auto;
+  opacity: 0.85;
+}
+#fs-touch[hidden] {
+  display: none;
+}
+.intro-links,
+.contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.intro-links {
+  margin-top: 14px;
+}
+.contact-row {
+  margin-top: 12px;
+}
+.contact-row a.btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+#ios-tip {
+  margin-top: 10px;
+}
+.intro-card h1 {
+  overflow-wrap: anywhere;
+}
+.mp-note[hidden] {
+  display: none;
+}
+#touch #fs-touch {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+}

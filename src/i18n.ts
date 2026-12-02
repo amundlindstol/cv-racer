@@ -2,7 +2,7 @@ import type { Lang } from './content/types';
 
 const STRINGS = {
   no: {
-    title: 'Amund Lindstøl — prosjekter, kjørbar utgave',
+    title: 'Amund Berger Lindstøl — Fullstack-utvikler og Tech Lead',
     eyebrow: 'Portefølje · kjørbar utgave',
     lede: 'Ta bilen en tur. Kjør inn i de lysende ringene for å se prosjektene mine. Drift gjerne.',
     controls: 'Kontroller',
@@ -32,6 +32,10 @@ const STRINGS = {
     nextSong: 'Neste sang (N)',
     kMusic: 'musikk av/på',
     kNext: 'neste sang',
+    showContact: 'Vis kontaktinfo',
+    fullscreen: 'Fullskjerm',
+    exitFullscreen: 'Avslutt fullskjerm',
+    iosTip: 'Tips: Trykk Del og «Legg til på Hjem-skjerm» for å spille i fullskjerm.',
     mp: 'Flerspiller',
     mpAlone: 'Ikke tilkoblet. Ingen server: dere utveksler to koder selv.',
     mpPlayers: '{n} tilkoblet',
@@ -91,7 +95,7 @@ const STRINGS = {
     musicOff: '🔇 Musikk av',
   },
   en: {
-    title: 'Amund Lindstøl — projects, the drivable edition',
+    title: 'Amund Berger Lindstøl — Full-stack developer and Tech Lead',
     eyebrow: 'Portfolio · drivable edition',
     lede: 'Take the car for a spin. Drive into the glowing rings to see my projects. Drift if you like.',
     controls: 'Controls',
@@ -121,6 +125,10 @@ const STRINGS = {
     nextSong: 'Next song (N)',
     kMusic: 'music on/off',
     kNext: 'next song',
+    showContact: 'Show contact info',
+    fullscreen: 'Fullscreen',
+    exitFullscreen: 'Exit fullscreen',
+    iosTip: 'Tip: tap Share, then "Add to Home Screen", to play in fullscreen.',
     mp: 'Multiplayer',
     mpAlone: 'Not connected. No server: you swap two codes yourselves.',
     mpPlayers: '{n} connected',

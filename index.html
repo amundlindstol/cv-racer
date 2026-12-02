@@ -3,9 +3,82 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <title>Amund Lindstøl — prosjekter, kjørbar utgave</title>
-    <meta name="description" content="Amund Lindstøl – utvikler. Kjør og drift rundt i en liten verden for å utforske prosjektene mine. / Drive around a small world to explore my projects." />
+    <title>Amund Berger Lindstøl — Fullstack-utvikler og Tech Lead</title>
+    <meta
+      name="description"
+      content="Amund Berger Lindstøl er fullstack-utvikler og Tech Lead (Kotlin, Java, TypeScript, Kubernetes). Kjør og drift rundt i en liten verden for å utforske prosjektene hans. / Full-stack developer and Tech Lead: drive around a small world to explore his projects."
+    />
+    <meta name="author" content="Amund Berger Lindstøl" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#a7dcf5" />
+    <link rel="canonical" href="https://lindstol.dev/" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Amund" />
+
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="Amund Berger Lindstøl" />
+    <meta property="og:title" content="Amund Berger Lindstøl — Fullstack-utvikler og Tech Lead" />
+    <meta property="og:description" content="Kjør rundt i min interaktive CV og utforsk prosjektene mine. Kotlin, Java, TypeScript og Kubernetes." />
+    <meta property="og:url" content="https://lindstol.dev/" />
+    <meta property="og:image" content="https://lindstol.dev/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Amunds interaktive CV: en mann med VR-briller og ratt, og en rød bil som drifter" />
+    <meta property="og:locale" content="nb_NO" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta property="profile:first_name" content="Amund" />
+    <meta property="profile:last_name" content="Lindstøl" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Amund Berger Lindstøl — Fullstack-utvikler og Tech Lead" />
+    <meta name="twitter:description" content="Kjør rundt i min interaktive CV og utforsk prosjektene mine." />
+    <meta name="twitter:image" content="https://lindstol.dev/og.jpg" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://lindstol.dev/#website",
+            "url": "https://lindstol.dev/",
+            "name": "Amund Berger Lindstøl",
+            "inLanguage": ["nb", "en"],
+            "publisher": { "@id": "https://lindstol.dev/#person" }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://lindstol.dev/#profile",
+            "url": "https://lindstol.dev/",
+            "name": "Amund Berger Lindstøl — Fullstack-utvikler og Tech Lead",
+            "isPartOf": { "@id": "https://lindstol.dev/#website" },
+            "mainEntity": { "@id": "https://lindstol.dev/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://lindstol.dev/#person",
+            "name": "Amund Berger Lindstøl",
+            "givenName": "Amund",
+            "additionalName": "Berger",
+            "familyName": "Lindstøl",
+            "alternateName": ["Amund Lindstøl", "Amund Lindstol", "Amund Berger Lindstol"],
+            "jobTitle": "Fullstack-utvikler og Tech Lead",
+            "description": "Fullstack-utvikler og Tech Lead med rundt sju års erfaring, mest med Kotlin og Java i offentlig sektor. Security Champion.",
+            "url": "https://lindstol.dev/",
+            "image": "https://lindstol.dev/og.jpg",
+            "nationality": { "@type": "Country", "name": "Norway" },
+            "alumniOf": { "@type": "CollegeOrUniversity", "name": "Universitetet i Bergen" },
+            "knowsLanguage": ["nb", "en"],
+            "knowsAbout": ["Kotlin", "Java", "Spring Boot", "TypeScript", "React", "Next.js", "Kubernetes", "Google Cloud", "Azure", "OAuth 2.0", "Universell utforming"],
+            "sameAs": ["https://www.linkedin.com/in/potet/", "https://github.com/amundlindstol"]
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -15,6 +88,14 @@
   </head>
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
+    <noscript>
+      <h1>Amund Berger Lindstøl</h1>
+      <p>Fullstack-utvikler og Tech Lead · Kotlin, Java og TypeScript. Dette er en kjørbar CV som krever JavaScript.</p>
+      <p>
+        <a href="https://www.linkedin.com/in/potet/" rel="me">LinkedIn</a> ·
+        <a href="https://github.com/amundlindstol" rel="me">GitHub</a>
+      </p>
+    </noscript>
 
     <!-- Loading + intro -->
     <section id="intro" class="overlay" aria-labelledby="intro-title">
@@ -24,7 +105,7 @@
           <button data-lang="en" aria-pressed="false">EN</button>
         </div>
         <p class="eyebrow" data-i18n="eyebrow">Portefølje · kjørbar utgave</p>
-        <h1 id="intro-title">Amund Lindstøl</h1>
+        <h1 id="intro-title">Amund Berger Lindstøl</h1>
         <p class="role" data-i18n="role">Fullstack-utvikler og Tech Lead · Kotlin, Java og TypeScript</p>
         <ul class="chips" id="intro-skills" data-i18n-aria="coreSkills" aria-label="Kjernekompetanse"></ul>
         <p class="lede" data-i18n="lede">Ta bilen en tur. Kjør inn i de lysende ringene for å se prosjektene mine. Drift gjerne.</p>
@@ -43,6 +124,8 @@
           <button id="start" class="btn primary" disabled data-i18n="loading">Laster…</button>
           <button id="intro-list" class="btn ghost" data-i18n="skip">Hopp til prosjektlisten</button>
         </div>
+        <div id="intro-links" class="intro-links"></div>
+        <p id="ios-tip" class="mp-note" data-i18n="iosTip" hidden>Tips: Legg til på Hjem-skjerm for fullskjerm.</p>
       </div>
     </section>
 
@@ -57,6 +140,7 @@
           <button data-lang="no" aria-pressed="true">NO</button>
           <button data-lang="en" aria-pressed="false">EN</button>
         </div>
+        <button id="fs" class="chip icon fs-btn" data-i18n-aria="fullscreen" aria-label="Fullskjerm" hidden>⛶</button>
         <div class="sound-wrap">
           <button id="sound" class="chip icon" aria-expanded="false" aria-controls="sound-panel" data-i18n-aria="sound" aria-label="Lyd og musikk">🔊</button>
           <div id="sound-panel" class="sound-panel" role="dialog" aria-labelledby="sound-title" hidden>
@@ -170,6 +254,7 @@
 
     <!-- Touch controls -->
     <div id="touch" hidden>
+      <button id="fs-touch" class="chip icon fs-btn" data-i18n-aria="fullscreen" aria-label="Fullskjerm" hidden>⛶</button>
       <div id="steer" aria-hidden="true"><div class="track"></div><div id="steer-knob"></div></div>
       <div class="pad right">
         <button data-touch="drift" class="drift" aria-label="Drift">DRIFT</button>
