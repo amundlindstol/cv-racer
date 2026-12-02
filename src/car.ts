@@ -56,6 +56,10 @@ export class Car {
   root = new THREE.Group();
   private tilt = new THREE.Group();
   private body: THREE.Object3D = new THREE.Group();
+  /** Current model, broadcast to other players. */
+  key: ModelKey = 'car/sedan';
+  /** Front wheel steering angle (rad), broadcast to other players. */
+  steerAngle = 0;
   private length = 2.7;
   private wheels: { node: THREE.Object3D; front: boolean; radius: number; angle: number }[] = [];
   /** Top speed and acceleration for the current model. */
@@ -91,6 +95,7 @@ export class Car {
 
   setModel(key: ModelKey) {
     this.tilt.remove(this.body);
+    this.key = key;
     this.length = CAR_SIZES[key] ?? 2.7;
     this.body = model(key, { size: this.length });
     const h = HANDLING[key] ?? { speed: 1, accel: 1 };
@@ -355,6 +360,7 @@ export class Car {
 
     // Wheels
     const steerAngle = input.steer * 0.5 + (this.drift > 0.3 ? -Math.sign(this.slip) * 0.25 * this.drift : 0);
+    this.steerAngle = steerAngle;
     for (const w of this.wheels) {
       // Each wheel turns by its own radius, capped per step so big blocky
       // tyres (the tractor) don't strobe, which read as the screen shaking.

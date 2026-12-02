@@ -75,6 +75,38 @@
             <p class="sound-keys"><span class="kbd">M</span> <span data-i18n="kMusic">musikk av/på</span> <span class="kbd">N</span> <span data-i18n="kNext">neste sang</span></p>
           </div>
         </div>
+        <div class="sound-wrap mp-wrap">
+          <button id="mp" class="chip icon" aria-expanded="false" aria-controls="mp-panel" data-i18n-aria="mp" aria-label="Flerspiller">👥</button>
+          <div id="mp-panel" class="sound-panel mp-panel" role="dialog" aria-labelledby="mp-title" hidden>
+            <h3 id="mp-title" data-i18n="mp">Flerspiller</h3>
+            <p id="mp-status" class="mp-note" aria-live="polite"></p>
+            <details id="mp-host">
+              <summary data-i18n="mpHost">Vær vert</summary>
+              <button id="mp-make-invite" class="chip small" data-i18n="mpMakeInvite">Lag invitasjonskode</button>
+              <div id="mp-invite-box" hidden>
+                <label for="mp-invite" class="mp-note" data-i18n="mpInvite">Send denne koden</label>
+                <textarea id="mp-invite" readonly rows="3" spellcheck="false"></textarea>
+                <button class="chip small mp-copy" data-copy="mp-invite" data-i18n="mpCopy">Kopier</button>
+                <label for="mp-answer-in" class="mp-note" data-i18n="mpPasteAnswer">Lim inn svarkoden</label>
+                <textarea id="mp-answer-in" rows="3" spellcheck="false"></textarea>
+                <button id="mp-accept" class="chip small" data-i18n="mpConnect">Koble til</button>
+              </div>
+            </details>
+            <details id="mp-guest">
+              <summary data-i18n="mpJoin">Bli med</summary>
+              <label for="mp-invite-in" class="mp-note" data-i18n="mpPasteInvite">Lim inn invitasjonskoden</label>
+              <textarea id="mp-invite-in" rows="3" spellcheck="false"></textarea>
+              <button id="mp-make-answer" class="chip small" data-i18n="mpMakeAnswer">Lag svarkode</button>
+              <div id="mp-answer-box" hidden>
+                <label for="mp-answer" class="mp-note" data-i18n="mpAnswer">Send denne koden tilbake</label>
+                <textarea id="mp-answer" readonly rows="3" spellcheck="false"></textarea>
+                <button class="chip small mp-copy" data-copy="mp-answer" data-i18n="mpCopy">Kopier</button>
+              </div>
+            </details>
+            <p id="mp-error" class="mp-note mp-error" role="alert" hidden></p>
+            <button id="mp-leave" class="chip small" data-i18n="mpLeave" hidden>Koble fra</button>
+          </div>
+        </div>
         <button id="open-list" class="chip" data-i18n-aria="allProjects" aria-label="Alle prosjekter"><span class="ico" aria-hidden="true">☰</span><span class="long" data-i18n="allProjects" aria-hidden="true">Alle prosjekter</span><span class="short" data-i18n="projectsShort" aria-hidden="true">Prosjekter</span></button>
         <button id="reset" class="chip" data-i18n="reset" data-i18n-aria="resetCar">Tilbakestill</button>
       </div>

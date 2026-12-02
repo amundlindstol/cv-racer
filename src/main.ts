@@ -10,6 +10,9 @@ import { SkidMarks, Smoke } from './effects';
 import { Garage } from './garage';
 import { applyStatic, formatTime, lang, onLangChange, setLang, t } from './i18n';
 import { Input } from './input';
+import { Multiplayer } from './net';
+import { setupMultiplayerPanel } from './mpui';
+import { RemoteCars } from './remote';
 import { Track } from './track';
 import { UI } from './ui';
 import { World, WORLD } from './world';
@@ -123,6 +126,13 @@ async function main() {
     achievements.car,
   );
   scene.add(car.root);
+
+  // --- multiplayer (serverless, WebRTC) ---
+  const net = new Multiplayer();
+  const others = new RemoteCars(scene, world);
+  net.onState = (s) => others.state(s);
+  net.onLeave = (id) => others.remove(id);
+  let netSend = 0;
 
   // --- zones ---
   const discovered = readDiscovered();
@@ -238,7 +248,7 @@ async function main() {
   $('track-prev').addEventListener('click', () => sound.next(-1));
   $('track-next').addEventListener('click', () => sound.next(1));
   document.addEventListener('pointerdown', (e) => {
-    if (!soundPanel.hidden && !(e.target as Element).closest('.sound-wrap')) setPanel(false);
+    if (!soundPanel.hidden && !(e.target as Element).closest('.sound-wrap:not(.mp-wrap)')) setPanel(false);
   });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !soundPanel.hidden) {
@@ -258,6 +268,7 @@ async function main() {
     }
   });
   $('open-list').addEventListener('click', () => ui.openList(discovered));
+  setupMultiplayerPanel(net, (m) => ui.toast(m, 2000));
 
   // Ten taps on the name = the Konami code for phones.
   let brandTaps = 0;
@@ -443,6 +454,16 @@ async function main() {
       } else if (!garageZone.active) inGarage = false;
     }
 
+    // Other players: broadcast ~15 times a second, draw the rest.
+    netSend += dt;
+    if (netSend >= 1 / 15) {
+      netSend = 0;
+      net.send({ x: car.x, z: car.z, r: car.heading, w: car.steerAngle, d: car.grounded && car.drift > 0.35 && Math.abs(car.slip) > 2.2 && car.speed > 6, c: car.key });
+    }
+    others.update(dt, (p) => {
+      if (Math.random() < 0.5) smoke.emit(p.clone().setY(p.y + 0.3), { size: 0.7 + Math.random() * 0.4 });
+    });
+
     sound.update({
       speed: car.speed,
       maxSpeed: car.maxSpeed,
@@ -475,7 +496,7 @@ async function main() {
   };
   tick();
 
-  if (import.meta.env.DEV) Object.assign(window, { __game: { camera, car, track, world, achievements, garage, ui, tick, input, sound } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { net, others, camera, car, track, world, achievements, garage, ui, tick, input, sound } });
 }
 
 main().catch((err) => {
