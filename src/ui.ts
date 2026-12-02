@@ -29,13 +29,12 @@ export class UI {
   private mini = $<HTMLCanvasElement>('minimap');
   private miniBg?: HTMLCanvasElement;
   currentSlug: string | null = null;
-  /** Opened from the list: stays open until closed, even outside its zone. */
-  pinned = false;
+  /** Slug shown on the full project page, if open. */
+  detailSlug: string | null = null;
+  private discovered = new Set<string>();
   onListOpen?: () => void;
   onListClose?: () => void;
   onPanelClose?: (slug: string | null) => void;
-  /** A card in the list was picked. */
-  onPick?: (p: Project) => void;
 
   constructor(private projects: Project[]) {
     $('panel-close').addEventListener('click', () => {
@@ -44,6 +43,16 @@ export class UI {
       this.onPanelClose?.(slug);
     });
     $('list-close').addEventListener('click', () => this.closeList());
+    $('detail-back').addEventListener('click', () => this.backToList());
+    $('detail-close').addEventListener('click', () => this.closeDetail());
+    $('detail').addEventListener('click', (e) => {
+      if (e.target === $('detail')) this.closeDetail();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (this.detailSlug) this.backToList();
+      else if (this.listOpen) this.closeList();
+    });
     $('list').addEventListener('click', (e) => {
       if (e.target === $('list')) this.closeList();
     });
@@ -57,6 +66,8 @@ export class UI {
       const p = projects.find((x) => x.slug === slug);
       if (p) this.showProject(p);
     }
+    const d = this.projects.find((x) => x.slug === this.detailSlug);
+    if (d) this.openDetail(d);
   }
 
   setProgress(p: number) {
@@ -130,9 +141,8 @@ export class UI {
     }
   }
 
-  showProject(p: Project, pinned = false) {
+  showProject(p: Project) {
     if (this.currentSlug === p.slug) return;
-    this.pinned = pinned;
     this.currentSlug = p.slug;
     const body = $('panel-body');
     body.replaceChildren();
@@ -145,14 +155,15 @@ export class UI {
 
   hideProject() {
     this.currentSlug = null;
-    this.pinned = false;
     this.panel.classList.remove('on');
     this.panel.setAttribute('aria-hidden', 'true');
   }
 
   /* ---------- list ---------- */
 
-  openList(discovered: Set<string> = new Set(), focusSlug?: string) {
+  openList(discovered: Set<string> = this.discovered, focusSlug?: string) {
+    this.discovered = discovered;
+    const wasOpen = this.listOpen;
     const ol = $('list-items');
     ol.replaceChildren(
       ...this.projects.map((p) => {
@@ -170,12 +181,7 @@ export class UI {
           btn.append(ul);
         }
         if (discovered.has(p.slug)) btn.append(el('span', '✓', 'found'));
-        btn.addEventListener('click', () => {
-          this.closeList();
-          this.onPick?.(p);
-          this.currentSlug = null;
-          this.showProject(p, true);
-        });
+        btn.addEventListener('click', () => this.openDetail(p));
         li.append(btn);
         return li;
       }),
@@ -190,7 +196,38 @@ export class UI {
       $('list-items').parentElement!.scrollTop = 0;
       $('list-close').focus({ preventScroll: true });
     }
-    this.onListOpen?.();
+    if (!wasOpen) this.onListOpen?.();
+  }
+
+  /** Full project page, for reading without driving. */
+  openDetail(p: Project) {
+    const wasOpen = this.listOpen;
+    this.detailSlug = p.slug;
+    const body = $('detail-body');
+    body.replaceChildren();
+    this.fill(body, p, 'h2');
+    body.querySelector('h2')!.id = 'detail-title';
+    body.querySelectorAll('details').forEach((d) => (d.open = true));
+    $('detail').style.setProperty('--accent', p.color);
+    $('list').hidden = true;
+    $('detail').hidden = false;
+    $('detail').querySelector('.list-wrap')!.scrollTop = 0;
+    $('detail-back').focus({ preventScroll: true });
+    if (!wasOpen) this.onListOpen?.();
+  }
+
+  private backToList() {
+    const slug = this.detailSlug;
+    this.detailSlug = null;
+    $('detail').hidden = true;
+    this.openList(this.discovered, slug ?? undefined);
+  }
+
+  private closeDetail() {
+    if (!this.detailSlug) return;
+    this.detailSlug = null;
+    $('detail').hidden = true;
+    this.onListClose?.();
   }
 
   closeList() {
@@ -199,8 +236,9 @@ export class UI {
     this.onListClose?.();
   }
 
+  /** List or project page is showing (the game is paused). */
   get listOpen() {
-    return !$('list').hidden;
+    return !$('list').hidden || !$('detail').hidden;
   }
 
   /* ---------- HUD bits ---------- */

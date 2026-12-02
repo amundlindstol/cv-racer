@@ -55,6 +55,7 @@
           <button data-lang="no" aria-pressed="true">NO</button>
           <button data-lang="en" aria-pressed="false">EN</button>
         </div>
+        <button id="sound" class="chip icon" aria-pressed="true" data-i18n-aria="sound" aria-label="Lyd">🔊</button>
         <button id="open-list" class="chip" data-i18n="allProjects">Alle prosjekter</button>
         <button id="reset" class="chip" data-i18n="reset" data-i18n-aria="resetCar">Tilbakestill</button>
       </div>
@@ -87,6 +88,17 @@
           <button id="list-close" class="btn ghost small" data-i18n="backToDriving">Tilbake til kjøringen</button>
         </div>
         <ol id="list-items"></ol>
+      </div>
+    </section>
+
+    <!-- Project page (from the list) -->
+    <section id="detail" class="overlay" hidden aria-labelledby="detail-title">
+      <div class="list-wrap detail-wrap">
+        <div class="list-head detail-head">
+          <button id="detail-back" class="btn ghost small" data-i18n="backToList">← Alle prosjekter</button>
+          <button id="detail-close" class="btn ghost small" data-i18n="backToDriving">Tilbake til kjøringen</button>
+        </div>
+        <article id="detail-body"></article>
       </div>
     </section>
 

@@ -12,7 +12,8 @@ npm run build    # static site in dist/
 - **W A S D / arrows**: drive
 - **Space / Shift**: handbrake drift
 - **R**: reset car
-- **Esc**: close the project card
+- **Esc**: close the project card, or go back from a project page
+- **M**: sound on/off (also the 🔊 button; the choice is remembered)
 - Phones and tablets get on-screen buttons. An **All projects** list view is always available, for recruiters in a hurry and for accessibility.
 
 ## Projects (edit here)
@@ -42,3 +43,10 @@ There is a timed drift track east of the hub. Some hidden achievements unlock ex
 
 ## Assets
 3D models from [Kenney](https://kenney.nl) (Car Kit, Toy Car Kit, Racing Kit), CC0.
+
+Sound lives in `public/audio/` (converted to mono 22 kHz for the loops, 128k MP3 for the music) and is played by `src/audio.ts`:
+- `engine.wav`: engine loop, pitched by speed
+- `squeal.wav`: tyre squeal loop while drifting
+- `music.mp3`: background music, "drift phonk" by sub_clair (check its licence and add credit if it asks for one)
+- `crash.wav`: crash, from qubodup's crash sound
+- `unlock.mp3`: car unlock

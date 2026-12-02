@@ -1037,3 +1037,76 @@ body.touch #panel {
     max-height: none;
   }
 }
+
+/* ---------- full project page ---------- */
+#detail .detail-wrap {
+  width: min(760px, 100%);
+  position: relative;
+  padding-top: 0;
+}
+.detail-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * clamp(18px, 4vw, 32px)) 18px;
+  padding: clamp(14px, 3vw, 22px) clamp(18px, 4vw, 32px) 12px;
+  background: var(--paper);
+  border-bottom: 2.5px solid var(--ink);
+}
+#detail-body {
+  border-left: 8px solid var(--accent);
+  padding-left: clamp(14px, 3vw, 24px);
+}
+#detail-body .cover {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+#detail-body h2 {
+  margin: 2px 0 8px;
+  font: 800 clamp(28px, 5vw, 40px)/1.05 var(--head);
+}
+#detail-body .md {
+  font-size: 16px;
+  line-height: 1.6;
+}
+@media (max-width: 640px) {
+  #detail {
+    align-items: flex-end;
+    padding: 0;
+  }
+  #detail .detail-wrap {
+    max-height: 94vh;
+    border-radius: 22px 22px 0 0;
+    border-bottom: 0;
+  }
+}
+
+/* Lap box: fixed width so ticking digits don't resize it. */
+#lap {
+  width: 190px;
+  min-width: 0;
+}
+#lap-cur,
+#lap-last,
+#lap-best {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#lap-cur {
+  font-family: var(--body);
+  font-weight: 700;
+}
+
+/* Sound toggle */
+.chip.icon {
+  padding-left: 11px;
+  padding-right: 11px;
+}
+.chip.icon[aria-pressed='false'] {
+  opacity: 0.7;
+}

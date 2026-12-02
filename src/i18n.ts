@@ -21,6 +21,8 @@ const STRINGS = {
     hintDrift: 'for å drifte',
     closeProject: 'Lukk prosjekt',
     backToDriving: 'Tilbake til kjøringen',
+    backToList: '← Alle prosjekter',
+    sound: 'Lyd av/på (M)',
     project: 'Prosjekt',
     customer: 'Kunde',
     period: 'Periode',
@@ -54,6 +56,8 @@ const STRINGS = {
     newCar: '🔓 Ny bil i garasjen',
     close: 'Lukk',
     rotate: 'Snu telefonen for best opplevelse',
+    soundOn: '🔊 Lyd på',
+    soundOff: '🔇 Lyd av',
   },
   en: {
     title: 'Amund Lindstøl — projects, the drivable edition',
@@ -75,6 +79,8 @@ const STRINGS = {
     hintDrift: 'to drift',
     closeProject: 'Close project',
     backToDriving: 'Back to driving',
+    backToList: '← All projects',
+    sound: 'Sound on/off (M)',
     project: 'Project',
     customer: 'Customer',
     period: 'Period',
@@ -108,6 +114,8 @@ const STRINGS = {
     newCar: '🔓 New car in the garage',
     close: 'Close',
     rotate: 'Turn your phone sideways for the best experience',
+    soundOn: '🔊 Sound on',
+    soundOff: '🔇 Sound off',
   },
 } satisfies Record<Lang, Record<string, string>>;
 

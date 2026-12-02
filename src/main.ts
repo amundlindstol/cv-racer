@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import { Achievements, konami } from './achievements';
+import { Sound } from './audio';
 import { loadModels } from './assets';
 import { Car } from './car';
 import type { Lang } from './content/types';
@@ -103,15 +104,18 @@ async function main() {
   scene.add(smoke.group);
 
   let shake = 0;
+  const sound = new Sound();
   const car = new Car(
     world,
     {
       landed: (impact) => {
         shake = Math.min(1, impact / 18);
+        if (impact > 14) sound.crash(impact * 0.5);
         smoke.burst(new THREE.Vector3(car.x, car.y, car.z), 10);
       },
       hit: (impact, tag) => {
         shake = Math.max(shake, Math.min(0.6, impact / 30));
+        if (impact > 5) sound.crash(impact);
         if (tag === 'police' && impact > 12) achievements.unlock('police');
       },
       knock: () => achievements.knock(),
@@ -153,7 +157,7 @@ async function main() {
     m.map = signTexture(t('trackSign'), '🏁', '#ff5a5f');
     m.needsUpdate = true;
     updateCounter();
-    if (ui.listOpen) ui.openList(discovered);
+    if (ui.listOpen && !ui.detailSlug) ui.openList(discovered);
   });
 
   // Camera: fixed angle, follows position only (never rotates with the car).
@@ -174,7 +178,10 @@ async function main() {
     clock.getDelta();
     canvas.focus();
   };
-  achievements.onUnlock = () => ui.toast(t('newCar'), 3200);
+  achievements.onUnlock = () => {
+    ui.toast(t('newCar'), 3200);
+    sound.unlock();
+  };
 
   ui.onListOpen = () => (paused = true);
   ui.onListClose = () => {
@@ -183,14 +190,10 @@ async function main() {
     canvas.focus();
   };
   ui.onPanelClose = (slug) => (dismissedSlug = slug ?? dismissedSlug);
-  // Opening from the list should show the card even if it was closed in the zone.
-  ui.onPick = () => {
-    dismissedSlug = null;
-    if (!playing) start();
-  };
 
   const touch = $('touch');
   const start = () => {
+    sound.start();
     if (playing) return;
     playing = true;
     input.enabled = true;
@@ -207,6 +210,28 @@ async function main() {
   };
   ui.ready(start, () => ui.openList(discovered));
   $('reset').addEventListener('click', () => resetCar());
+
+  // Sound toggle: HUD button or M.
+  const soundBtn = $('sound');
+  const showSound = () => {
+    soundBtn.textContent = sound.enabled ? '🔊' : '🔇';
+    soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+  };
+  const toggleSound = () => {
+    sound.toggle();
+    showSound();
+    ui.toast(t(sound.enabled ? 'soundOn' : 'soundOff'), 1400);
+  };
+  showSound();
+  soundBtn.addEventListener('click', () => {
+    toggleSound();
+    canvas.focus();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyM' || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    toggleSound();
+  });
   $('open-list').addEventListener('click', () => ui.openList(discovered));
 
   // Ten taps on the name = the Konami code for phones.
@@ -227,7 +252,11 @@ async function main() {
   }
 
   const slug = deepLinkSlug();
-  if (slug && projects.some((p) => p.slug === slug)) ui.openList(discovered, slug);
+  const linked = slug ? projects.find((p) => p.slug === slug) : undefined;
+  if (linked) {
+    ui.openList(discovered);
+    ui.openDetail(linked);
+  }
 
   const resize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -239,6 +268,7 @@ async function main() {
   const clock = new THREE.Clock();
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) clock.getDelta();
+    sound.suspend(document.hidden);
   });
 
   function resetCar() {
@@ -374,7 +404,7 @@ async function main() {
       } else {
         dwellSlug = null;
         dismissedSlug = inside ? dismissedSlug : null;
-        if (ui.currentSlug && !ui.pinned) ui.hideProject();
+        if (ui.currentSlug) ui.hideProject();
       }
 
       // --- garage ---
@@ -387,6 +417,15 @@ async function main() {
         garage.open();
       } else if (!garageZone.active) inGarage = false;
     }
+
+    sound.update({
+      speed: car.speed,
+      maxSpeed: car.maxSpeed,
+      throttle: input.throttle,
+      drift: playing && !paused && car.speed > 6 && car.drift > 0.25 ? Math.min(1, Math.abs(car.slip) / 6) : 0,
+      grounded: car.grounded,
+      active: playing && !paused,
+    });
 
     // --- camera ---
     const speedK = Math.min(1, car.speed / car.maxSpeed);
@@ -411,7 +450,7 @@ async function main() {
   };
   tick();
 
-  if (import.meta.env.DEV) Object.assign(window, { __game: { camera, car, track, world, achievements, garage, ui, tick, input } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { camera, car, track, world, achievements, garage, ui, tick, input, sound } });
 }
 
 main().catch((err) => {
