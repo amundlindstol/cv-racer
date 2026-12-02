@@ -15,6 +15,9 @@ export class Input {
 
   constructor() {
     window.addEventListener('keydown', (e) => {
+      // Inside a text box (panel, list, project page) the keys scroll it instead of driving.
+      const inBox = e.target instanceof Element && e.target.closest('.overlay:not([hidden]), #panel');
+      if (inBox) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && this.enabled) e.preventDefault();
       if (!this.keys.has(e.code)) this.pressed.add(e.code);
       this.keys.add(e.code);
