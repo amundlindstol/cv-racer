@@ -4,7 +4,7 @@
  * user gesture. The on/off choice is saved in localStorage.
  */
 
-const KEY = 'cv-drive:sound';
+const KEY = "cv-drive:sound";
 const url = (f: string) => `${import.meta.env.BASE_URL}audio/${f}`;
 
 type Loop = { src: AudioBufferSourceNode; gain: GainNode };
@@ -26,7 +26,7 @@ export class Sound {
     } catch {
       /* storage blocked */
     }
-    this.enabled = saved !== 'off';
+    this.enabled = saved !== "off";
   }
 
   /** Call from a click/tap handler: browsers only allow audio after a gesture. */
@@ -35,7 +35,10 @@ export class Sound {
       void this.ctx.resume();
       return;
     }
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx();
     this.master = this.ctx.createGain();
@@ -67,26 +70,30 @@ export class Sound {
   private async load() {
     try {
       // Small effects first so the car sounds right away; music streams in after.
-      const [engine, squeal] = await Promise.all([this.buffer('engine.wav'), this.buffer('squeal.wav')]);
+      const [engine, squeal] = await Promise.all([
+        this.buffer("engine.wav"),
+        this.buffer("squeal.wav"),
+      ]);
       this.engine = this.loop(engine, 0);
       this.squeal = this.loop(squeal, 0);
-      await Promise.all([this.buffer('crash.wav'), this.buffer('unlock.mp3')]);
-      this.music = this.loop(await this.buffer('music.mp3'), 0);
+      await Promise.all([this.buffer("crash.wav"), this.buffer("unlock.mp3")]);
+      this.music = this.loop(await this.buffer("music.mp3"), 0);
       this.music.gain.gain.setTargetAtTime(0.28, this.ctx!.currentTime, 1.5);
     } catch (e) {
-      console.warn('Sound failed to load', e);
+      console.warn("Sound failed to load", e);
     }
   }
 
   setEnabled(on: boolean) {
     this.enabled = on;
     try {
-      localStorage.setItem(KEY, on ? 'on' : 'off');
+      localStorage.setItem(KEY, on ? "on" : "off");
     } catch {
       /* ignore */
     }
     if (on) this.start();
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.05);
+    if (this.master && this.ctx)
+      this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.05);
   }
 
   toggle() {
@@ -94,20 +101,27 @@ export class Sound {
   }
 
   /** Per frame. `active` is false while paused or before the game starts. */
-  update(s: { speed: number; maxSpeed: number; throttle: number; drift: number; grounded: boolean; active: boolean }) {
+  update(s: {
+    speed: number;
+    maxSpeed: number;
+    throttle: number;
+    drift: number;
+    grounded: boolean;
+    active: boolean;
+  }) {
     const ctx = this.ctx;
     if (!ctx) return;
     const now = ctx.currentTime;
     const k = Math.min(1, s.speed / s.maxSpeed);
     if (this.engine) {
-      const vol = s.active ? 0.16 + k * 0.18 + s.throttle * 0.08 : 0;
+      const vol = s.active ? k * 0.01 + s.throttle * 0.08 : 0;
       this.engine.gain.gain.setTargetAtTime(vol, now, 0.08);
       // Revs rise with speed and a little with throttle; free-revving in the air.
       const rate = 0.7 + k * 1.05 + s.throttle * 0.12 + (s.grounded ? 0 : 0.15);
       this.engine.src.playbackRate.setTargetAtTime(rate, now, 0.1);
     }
     if (this.squeal) {
-      const vol = s.active && s.grounded ? Math.min(0.5, s.drift * 0.55) : 0;
+      const vol = s.active && s.grounded ? Math.min(0.5, s.drift * 0.15) : 0;
       this.squeal.gain.gain.setTargetAtTime(vol, now, vol > 0 ? 0.05 : 0.12);
       this.squeal.src.playbackRate.setTargetAtTime(0.9 + k * 0.2, now, 0.2);
     }
@@ -131,11 +145,15 @@ export class Sound {
     const now = performance.now();
     if (now - this.lastCrash < 120) return;
     this.lastCrash = now;
-    this.play('crash.wav', Math.min(1, 0.25 + impact / 25), 0.9 + Math.random() * 0.2);
+    this.play(
+      "crash.wav",
+      Math.min(1, 0.25 + impact / 25),
+      0.9 + Math.random() * 0.2,
+    );
   }
 
   unlock() {
-    this.play('unlock.mp3', 0.8);
+    this.play("unlock.mp3", 0.8);
   }
 
   /** Quieten everything while the tab is hidden. */

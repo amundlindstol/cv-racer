@@ -8,8 +8,8 @@
   --sky: #a7dcf5;
   --radius: 18px;
   --shadow: 0 6px 0 rgba(20, 22, 30, 0.9);
-  --head: 'Bricolage Grotesque', system-ui, sans-serif;
-  --body: 'DM Sans', system-ui, sans-serif;
+  --head: "Bricolage Grotesque", system-ui, sans-serif;
+  --body: "DM Sans", system-ui, sans-serif;
 }
 
 * {
@@ -81,7 +81,9 @@ button {
   font: 700 16px/1 var(--body);
   background: #fff;
   box-shadow: 0 4px 0 var(--ink);
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
   text-decoration: none;
   display: inline-block;
   color: var(--ink);
@@ -288,7 +290,9 @@ button {
   left: 50%;
   transform: translate(-50%, 0) scale(0.6);
   opacity: 0;
-  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+  transition:
+    opacity 0.2s,
+    transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
   pointer-events: none;
   text-align: center;
   color: #fff;
@@ -323,7 +327,9 @@ button {
   color: #fff;
   font-weight: 700;
   font-size: 14px;
-  transition: opacity 0.25s, transform 0.25s;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
   pointer-events: none;
   z-index: 6;
   white-space: nowrap;
@@ -473,10 +479,12 @@ button {
   cursor: pointer;
   position: relative;
   overflow: hidden;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 #list-items .card::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0 auto 0 0;
   width: 8px;
@@ -643,7 +651,7 @@ body.touch #hint {
   color: var(--ink);
   cursor: pointer;
 }
-.lang-toggle button[aria-pressed='true'] {
+.lang-toggle button[aria-pressed="true"] {
   background: var(--ink);
   color: #fff;
 }
@@ -763,7 +771,9 @@ body.touch #hint {
   font: 800 30px/1 var(--head);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
   z-index: 7;
 }
 #wrong-way.on {
@@ -814,7 +824,7 @@ body.touch #hint {
   font: inherit;
   color: var(--ink);
 }
-#garage-cars button[aria-pressed='true'] {
+#garage-cars button[aria-pressed="true"] {
   background: #ffd23f;
   box-shadow: 0 4px 0 var(--ink);
 }
@@ -1055,7 +1065,8 @@ body.touch #panel {
 }
 #detail-body {
   border-left: 8px solid var(--accent);
-  padding-left: clamp(14px, 3vw, 24px);
+  padding: clamp(14px, 3vw, 24px);
+  background: var(--paper);
 }
 #detail-body .cover {
   display: block;
@@ -1107,6 +1118,6 @@ body.touch #panel {
   padding-left: 11px;
   padding-right: 11px;
 }
-.chip.icon[aria-pressed='false'] {
+.chip.icon[aria-pressed="false"] {
   opacity: 0.7;
 }
