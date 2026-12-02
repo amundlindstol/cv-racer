@@ -10,40 +10,51 @@ const url = (f: string) => `${import.meta.env.BASE_URL}audio/${f}`;
 
 /** Playlist in play order. The first song plays first on every visit. */
 export const TRACKS = [
+  { title: "Risør, fire-ni-fem-null", file: "music/risor-fire-ni-fem-null.mp3" },
   { title: "Amund ordner biffen", file: "music/amund-ordner-biffen.mp3" },
   { title: "Amund på Rattet", file: "music/amund-pa-rattet.mp3" },
   { title: "Low-Poly High Velocity", file: "music/low-poly-high-velocity.mp3" },
-  { title: "Fredagsdeploy i solnedgang", file: "music/fredagsdeploy-i-solnedgang.mp3" },
+  {
+    title: "Fredagsdeploy i solnedgang",
+    file: "music/fredagsdeploy-i-solnedgang.mp3",
+  },
 ] as const;
 
 const MUSIC_VOLUME = 0.32;
 
+/** Slider position to gain: squared, so the low end is finer (closer to how we hear). */
+const gainFor = (v: number) => v * v;
+
 type Loop = { src: AudioBufferSourceNode; gain: GainNode };
-type Saved = { sfx: boolean; music: boolean };
+type Saved = { sfx: boolean; music: boolean; volume: number };
 
 function loadSaved(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
     // Older versions stored a single "on"/"off".
-    if (raw === "off") return { sfx: false, music: false };
+    if (raw === "off") return { sfx: false, music: false, volume: 1 };
     if (raw?.startsWith("{")) {
       const v = JSON.parse(raw) as Partial<Saved>;
-      return { sfx: v.sfx !== false, music: v.music !== false };
+      const vol = typeof v.volume === "number" && v.volume >= 0 && v.volume <= 1 ? v.volume : 1;
+      return { sfx: v.sfx !== false, music: v.music !== false, volume: vol };
     }
   } catch {
     /* storage blocked or bad JSON */
   }
-  return { sfx: true, music: true };
+  return { sfx: true, music: true, volume: 1 };
 }
 
 export class Sound {
   sfxOn: boolean;
   musicOn: boolean;
   track = 0;
+  /** Master volume 0..1 for music and effects. */
+  volume: number;
   /** Called when on/off or the current song changes. */
   onChange?: () => void;
 
   private ctx?: AudioContext;
+  private master?: GainNode;
   private sfxGain?: GainNode;
   private musicGain?: GainNode;
   private audio?: HTMLAudioElement;
@@ -56,6 +67,7 @@ export class Sound {
     const s = loadSaved();
     this.sfxOn = s.sfx;
     this.musicOn = s.music;
+    this.volume = s.volume;
   }
 
   /** True when anything is audible. */
@@ -80,12 +92,15 @@ export class Sound {
         .webkitAudioContext;
     if (!Ctx) return;
     this.ctx = new Ctx();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = gainFor(this.volume);
+    this.master.connect(this.ctx.destination);
     this.sfxGain = this.ctx.createGain();
     this.sfxGain.gain.value = this.sfxOn ? 1 : 0;
-    this.sfxGain.connect(this.ctx.destination);
+    this.sfxGain.connect(this.master);
     this.musicGain = this.ctx.createGain();
     this.musicGain.gain.value = 0;
-    this.musicGain.connect(this.ctx.destination);
+    this.musicGain.connect(this.master);
     void this.loadEffects();
     if (this.musicOn) this.playMusic();
   }
@@ -148,7 +163,11 @@ export class Sound {
     void a.play().catch(() => {
       /* blocked until the next gesture; start() retries */
     });
-    this.musicGain!.gain.setTargetAtTime(MUSIC_VOLUME, this.ctx.currentTime, 0.6);
+    this.musicGain!.gain.setTargetAtTime(
+      MUSIC_VOLUME,
+      this.ctx.currentTime,
+      0.6,
+    );
   }
 
   private stopMusic() {
@@ -162,11 +181,21 @@ export class Sound {
 
   private save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ sfx: this.sfxOn, music: this.musicOn }));
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ sfx: this.sfxOn, music: this.musicOn, volume: this.volume }),
+      );
     } catch {
       /* ignore */
     }
     this.onChange?.();
+  }
+
+  /** 0..1. Applies at once; saved. */
+  setVolume(v: number) {
+    this.volume = Math.min(1, Math.max(0, v));
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(gainFor(this.volume), this.ctx.currentTime, 0.03);
+    this.save();
   }
 
   setSfx(on: boolean) {
@@ -257,6 +286,7 @@ export class Sound {
   suspend(hidden: boolean) {
     if (!this.ctx) return;
     void (hidden ? this.ctx.suspend() : this.ctx.resume());
-    if (this.audio && this.musicOn) void (hidden ? this.audio.pause() : this.audio.play().catch(() => {}));
+    if (this.audio && this.musicOn)
+      void (hidden ? this.audio.pause() : this.audio.play().catch(() => {}));
   }
 }

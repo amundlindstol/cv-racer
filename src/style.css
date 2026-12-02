@@ -1518,3 +1518,25 @@ body.touch #fs {
   padding: 0;
   font-size: 20px;
 }
+
+/* volume slider */
+.volume {
+  display: grid;
+  grid-template-columns: auto 1fr 3ch;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.volume input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  touch-action: pan-y;
+  margin: 0;
+}
+.volume output {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-align: right;
+}

@@ -255,7 +255,10 @@ async function main() {
   const soundPanel = $('sound-panel');
   const sfxToggle = $('sfx-toggle') as HTMLInputElement;
   const musicToggle = $('music-toggle') as HTMLInputElement;
+  const volume = $('volume') as HTMLInputElement;
   const showSound = () => {
+    volume.value = String(Math.round(sound.volume * 100));
+    $('volume-n').textContent = `${volume.value}%`;
     soundBtn.textContent = sound.enabled ? (sound.musicOn ? '🎵' : '🔊') : '🔇';
     sfxToggle.checked = sound.sfxOn;
     musicToggle.checked = sound.musicOn;
@@ -272,6 +275,9 @@ async function main() {
     sound.start();
     setPanel(soundPanel.hidden);
   });
+  // Give the keys back to the game after dragging (arrow keys would otherwise move the slider).
+  volume.addEventListener('pointerup', () => volume.blur());
+  volume.addEventListener('input', () => sound.setVolume(Number(volume.value) / 100));
   sfxToggle.addEventListener('change', () => sound.setSfx(sfxToggle.checked));
   musicToggle.addEventListener('change', () => sound.setMusic(musicToggle.checked));
   $('track-prev').addEventListener('click', () => sound.next(-1));

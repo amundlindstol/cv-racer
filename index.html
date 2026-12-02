@@ -145,6 +145,7 @@
           <button id="sound" class="chip icon" aria-expanded="false" aria-controls="sound-panel" data-i18n-aria="sound" aria-label="Lyd og musikk">🔊</button>
           <div id="sound-panel" class="sound-panel" role="dialog" aria-labelledby="sound-title" hidden>
             <h3 id="sound-title" data-i18n="soundTitle">Lyd</h3>
+            <label class="volume"><span data-i18n="volume">Volum</span><input type="range" id="volume" min="0" max="100" step="1" /><output id="volume-n" aria-hidden="true"></output></label>
             <label class="switch"><input type="checkbox" id="sfx-toggle" /><span class="track" aria-hidden="true"></span><span data-i18n="sfx">Lydeffekter</span></label>
             <label class="switch"><input type="checkbox" id="music-toggle" /><span class="track" aria-hidden="true"></span><span data-i18n="music">Musikk</span></label>
             <div class="now-playing">
