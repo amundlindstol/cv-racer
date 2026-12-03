@@ -6,6 +6,8 @@ to: 2026-04
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: Kotlin, Spring Boot, Next.js, TypeScript, Enonic XP, OpenSearch, GCP / NAIS, Kubernetes, GitHub Actions, Entra ID, Vertex AI, Playwright
+# Full list for the CV; tech above is the short list for the site
+cvTech: Enonic CMS, Java, Kotlin, Spring Boot, OpenSearch, TypeScript, Next.js, GCP, NAIS, GitHub Actions, Microsoft Entra ID (Azure Active Directory), Aksel, Umami, Metabase, Schema.org, JSON-LD, Qbrick, Vertex AI, Siteimprove, Skyra, DNS, Cloudflare, MAKE nyhetsbrev, GitHub Copilot, Vitest, Playwright, Kubernetes
 ---
 
 ## Kunde
@@ -28,7 +30,7 @@ Amund har hatt ansvar for deployering og drift på NAVs skyplattform, NAIS (GCP)
 
 Som Tech Lead tok Amund det overordnede ansvaret for de strategiske teknologivalgene og den tekniske retningen i prosjektet. For å sikre langsiktig forvaltningsverdi for kunden, anbefalte og valgte han Next.js og Kotlin. Dette var strategiske valg som harmonerte perfekt med NAVs øvrige teknologilandskap, med den enorme verdien at andre team i NAV enkelt kan bistå med vedlikehold, kodeinnsikt og videreutvikling uten høy læringsterskel.
 
-Amund fungerte som en sentral rådgiver i formingen av produktet og utfordret kunden proaktivt for å sikre de beste løsningene. Da kunden var usikker på omfanget av å utvikle en egen slideshow-modul og vurderte å beholde en tredjepartsløsning, utviklet Amund en fullverdig Proof of Concept (PoC) på kun én dag. Dette ga kunden tryggheten til å gå for en skreddersydd, egenutviklet løsning, noe som ga full kontroll over brukeropplevelsen. På samme måte frarådet han bruken av et fordyrende tredjepartsverktøy for cookie-samtykke. Han synliggjorde at Content Security Policy uansett ville forhindre kodefrie endringer, og fikk gjennomslag for å bygge en intern løsning. Dette sparte kunden for unødvendige lisenskostnader uten tap av funksjonalitet.
+Amund fungerte som en sentral rådgiver i formingen av produktet og utfordret kunden proaktivt for å sikre de beste løsningene. Da kunden var usikker på omfanget av å utvikle en egen slide-show-modul og vurderte å beholde en tredjepartsløsning, utviklet Amund en fullverdig Proof of Concept (PoC) på kun én dag. Dette ga kunden tryggheten til å gå for en skreddersydd, egenutviklet løsning, noe som ga full kontroll over brukeropplevelsen. På samme måte frarådet han bruken av et fordyrende tredjepartsverktøy for cookie-samtykke. Han synliggjorde at Content Security Policy uansett ville forhindre kodefrie endringer, og fikk gjennomslag for å bygge en intern løsning. Dette sparte kunden for unødvendige lisenskostnader uten tap av funksjonalitet.
 
 Siden teamet ikke tidligere hadde erfaring med å jobbe dedikert som et produktteam, tok Amund ansvar for å forme arbeidsmetodikken. Han etablerte en smidig struktur med faste ukentlige teammøter, tett daglig synk mellom tech, design og produkteier, samt månedlige retrospektiver. Ved å kontinuerlig evaluere og tilpasse møtestrukturen etter hvor prosjektet befant seg i utviklingsløpet, bidro han til å bygge en moden produktkultur. Verdien av dette var en forutsigbar og transparent fremdrift hvor kunden følte seg trygg, og hvor teamet raskt kunne omstille seg ved endrede behov.
 

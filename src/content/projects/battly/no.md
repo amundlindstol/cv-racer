@@ -6,6 +6,8 @@ to: 2022-08
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: React, TypeScript, Redux, Material UI, Highcharts, Tailwind CSS, Azure DevOps, Jest
+# Full list for the CV; tech above is the short list for the site
+cvTech: React, Azure App Service, Azure DevOps, CSS, Webpack, Highcharts, JavaScript, TypeScript, ESLint, Tailwind CSS, ES6, Jest, OpenAPI Specification (Swagger), Material UI (MUI), dayjs, Axios, Prettier, Redux, Dokumentasjon
 coverAlt: alt
 ---
 

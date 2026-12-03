@@ -24,6 +24,8 @@ export interface ProjectSource {
   coverAlt?: string;
   /** Key technologies, shown as chips on the project page. */
   tech?: string[];
+  /** Full technology list for the CV; falls back to tech. */
+  cvTech?: string[];
   /** Optional accent colour, otherwise picked from the palette. */
   color?: string;
   no: ProjectText;

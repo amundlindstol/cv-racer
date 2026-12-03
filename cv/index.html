@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CV – Amund Lindstøl</title>
+    <meta name="description" content="CV for Amund Berger Lindstøl, backend- og fullstack-utvikler (Kotlin, Java, Spring Boot, TypeScript). / CV for Amund Berger Lindstøl, backend and full-stack developer." />
+    <meta name="author" content="Amund Berger Lindstøl" />
+    <link rel="canonical" href="https://lindstol.dev/cv/" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icon-48.png" />
+    <meta property="og:type" content="profile" />
+    <meta property="og:title" content="CV – Amund Lindstøl" />
+    <meta property="og:url" content="https://lindstol.dev/cv/" />
+    <meta property="og:image" content="https://lindstol.dev/og.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <nav class="cv-bar" aria-label="CV">
+      <a id="cv-back" class="cv-btn" href="/">← lindstol.dev</a>
+      <div class="cv-bar-right">
+        <div class="cv-lang" role="group" aria-label="Språk / Language">
+          <button data-lang="no" aria-pressed="true">NO</button>
+          <button data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a id="cv-pdf" class="cv-btn primary" href="/cv/Amund-Lindstol-CV.pdf" download>Last ned PDF</a>
+      </div>
+    </nav>
+    <main id="cv" class="cv">
+      <noscript>Denne siden trenger JavaScript. Last ned <a href="/cv/Amund-Lindstol-CV.pdf">CV-en som PDF</a>.</noscript>
+    </main>
+    <script type="module" src="/src/cv/main.ts"></script>
+  </body>
+</html>

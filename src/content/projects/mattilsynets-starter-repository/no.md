@@ -6,14 +6,16 @@ to: 2021-10
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: Kotlin, Spring Boot, Spring Security, PostgreSQL, Flyway, Docker, Keycloak, OAuth 2.0, Swagger
+# Full list for the CV; tech above is the short list for the site
+cvTech: Kotlin, Spring Boot, Microservices, PostgreSQL, SQL, Apache Maven, Scrum, Flyway, REST, Kibana, SonarQube, Log4j, Docker, Git, OAuth 2.0, Dokumentasjon, Keycloak, OpenAPI Specification (Swagger)
 coverAlt:
 ---
 
 ## Kunde
 
-Mattilsynet er et statlig, landsdekkende forvaltingsorgan som er med på å sikre forbrukerene trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
+Mattilsynet er et statlig, landsdekkende forvaltningsorgan som er med på å sikre forbrukerne trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
 
-Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglege råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
+Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglige råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
 
 ## Prosjekt
 

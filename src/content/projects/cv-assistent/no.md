@@ -6,6 +6,8 @@ to: 2025-05
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: Kotlin, Spring Boot, Spring AI, Azure OpenAI, LLM / RAG, Vector embeddings, Cosmos DB, SvelteKit, Tailwind CSS, Terraform, OAuth 2.0 / OIDC
+# Full list for the CV; tech above is the short list for the site
+cvTech: Kotlin, Spring Boot, OpenID Connect (OIDC), OAuth 2.0, Kunstig intelligens (AI), Large Language Models (LLM), Azure Cosmos DB, Postman, Spring WebFlux, Spring Security, OpenAPI Specification (Swagger), Claude 3.5 Sonnet, ChatGPT API, Azure OpenAI Service, GitHub, JSON, Python, Vector Embeddings, Vector Similarity, Vector Database, LLM Prompting, MongoDB, Azure Key Vault, Spring AI, Terraform, Retrieval-augmented generation (RAG), OpenAI API, Azure Cloud Services, Flowcase, Huggingface, GitHub Copilot
 coverAlt: alt
 ---
 

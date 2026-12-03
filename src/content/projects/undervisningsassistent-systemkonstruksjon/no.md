@@ -6,6 +6,8 @@ to: 2019-06
 # major = on the ring road, minor = hidden further out in the woods
 size: minor
 tech: Java, Maven, GitHub, Scrum, Code review
+# Full list for the CV; tech above is the short list for the site
+cvTech: Undervisning og veiledning, Code review, Java, Apache Maven, GitHub, Scrum, Kanban
 coverAlt:
 ---
 

@@ -6,15 +6,17 @@ to: 2025-01
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: Java, TypeScript, SvelteKit, Enonic XP, GraphQL, GCP, Terraform, Docker, Nginx, GitHub Actions, Playwright, WCAG, XState, Entra ID
+# Full list for the CV; tech above is the short list for the site
+cvTech: Java, Terraform, Cloud, GCP, Enonic CMS, GraphQL, Svelte, SvelteKit, TypeScript, Vite, Babel, Webpack, Cypress, Playwright, Jest, GitHub Actions, HTML, XML, Storybook, Universell utforming (UU), WCAG, Apollo, Microsoft Entra ID (Azure Active Directory), SonarQube Cloud, Nginx, Svelte Flow, XState, Ajv schema validator, Graph API, Docker, JavaScript ES5, ES6, ESLint, Prettier, CSS, SASS, GitHub pages, JavaScript, Headless CMS, GraphQL-Codegen, Vitest, Unleash, Percy, tsup, Rollup, Shell script, Gradle, Open Source, Automatisering, HTML5, React, Lighthouse, act, Dependabot, OpenLayers, Sentry, Postman, Miro, Cloud Run, Matomo, Elasticsearch, OpenAPI Specification (Swagger), Dokumentasjon, Grafana k6, Maskinporten, Figma, GitHub Copilot
 cover: covers/nettlosninger.png
 coverAlt:
 ---
 
 ## Kunde
 
-Mattilsynet er et statlig, landsdekkende forvaltingsorgan som er med på å sikre forbrukerene trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
+Mattilsynet er et statlig, landsdekkende forvaltningsorgan som er med på å sikre forbrukerne trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
 
-Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglege råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
+Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglige råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
 
 ## Prosjekt
 
@@ -48,10 +50,10 @@ Designsystem
 Amund har utviklet nye komponenter og vedlikeholt mattilsynets designsystem. Han har også implementert det meste av forsiden på mattilsynet.no. Designsystemet er utviklet med strenge krav for god UU. Komponentene følger WCAG-kravene og blir jevnlig testet med blant annet skjermleser og tastaturnavigasjon.
 
 Ytelse
-Amund har hadde hovedansvaret for å øke ytelsen på nettsiden. Det ble løst gjennom flere iterasjoner. Han refaktorerte én enkelt GraphQL spørring til mindre fragmenter og analyserte ytelsen til de forskjellige fragmentene. Han gjorde dermed viktige endringer i spørringene og backenden for å øke ytelsen. Han flyttet også caching fra kode til nettverkslaget med nginx, og gjorde det mulig å endre cache headers for enkeltinnhold på nettsiden fra grensesnittet i CMSet.
+Amund har hatt hovedansvaret for å øke ytelsen på nettsiden. Det ble løst gjennom flere iterasjoner. Han refaktorerte én enkelt GraphQL spørring til mindre fragmenter og analyserte ytelsen til de forskjellige fragmentene. Han gjorde dermed viktige endringer i spørringene og backenden for å øke ytelsen. Han flyttet også caching fra kode til nettverkslaget med nginx, og gjorde det mulig å endre cache headers for enkeltinnhold på nettsiden fra grensesnittet i CMSet.
 
 Skjema
-Amund har bidratt til å utvikle en avansert skjemabygger som gjør det mulig for alle med tilgang til å opprette skjemaer i CMSet. Applikasjonen har også mulighet for flere valideringer for alle mulige inputfelter ved bruk av Ajv schema validator. Skjemabyggeren har også mulighet for bildeopplasting og addresseoppslag med validering, og fungerer uten Javascript på klientside. Skjemaet kan sendes inn til hvilket som helst API, eller sendes på e-post dersom mottaker mangler infrastruktur.
+Amund har bidratt til å utvikle en avansert skjemabygger som gjør det mulig for alle med tilgang til å opprette skjemaer i CMSet. Applikasjonen har også mulighet for flere valideringer for alle mulige input-felter ved bruk av Ajv schema validator. Skjemabyggeren har også mulighet for bildeopplasting og adresseoppslag med validering, og fungerer uten JavaScript på klientside. Skjemaet kan sendes inn til hvilket som helst API, eller sendes på e-post dersom mottaker mangler infrastruktur.
 
 Vedlikehold
 Amund har gjennomført flere store refaktoreringer og oppdateringer for å sørge for en lengre levetid for prosjektet. Han har blant annet samlet alt relatert til GraphQL i en egen adapter-pakke for å holde logikk separert og potensielt kunne publisere pakka slik at hvem som helst kan hente informasjon fra mattilsynet.no uten å skrive en linje GraphQL. En versjon av denne adapter-løsningen ble også opprettet for Next av CMS leverandøren. Han samlet også flere prosjekter inn i et monorepo uten å miste Git-historikk, og opprettet automatiske jobber som gjør deler av monorepoet opensource.

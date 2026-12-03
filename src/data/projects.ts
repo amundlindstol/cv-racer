@@ -10,6 +10,7 @@ export interface Project extends ProjectText {
   cover?: string;
   coverAlt?: string;
   tech?: string[];
+  cvTech?: string[];
   color: string;
 }
 

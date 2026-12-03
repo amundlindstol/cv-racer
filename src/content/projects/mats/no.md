@@ -6,14 +6,16 @@ to: 2021-10
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: Java EE, Oracle, Hibernate, WildFly, SOAP, REST, Jenkins, Groovy, Keycloak, Docker
+# Full list for the CV; tech above is the short list for the site
+cvTech: Java, Java EE, EJB, Jenkins, REST, SQL, Confluence, Jira, Scrum, XML, Git, Groovy, Bitbucket, JSON, JSP, WSDL, JBoss, SOAP, TestNG, Hibernate, Apache Maven, Flyway, HTML, Java Database Connectivity (JDBC), JSON Web Token (JWT), Keycloak, OAuth 2.0, ID-porten, Mockito, GeoJSON, JAX-WS, Oracle, SoapUI, Shell script, SonarQube, WildFly, ePhorte, WSL2, CSS, JavaScript, Docker, Postman, Swagger
 coverAlt:
 ---
 
 ## Kunde
 
-Mattilsynet er et statlig, landsdekkende forvaltingsorgan som er med på å sikre forbrukerene trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
+Mattilsynet er et statlig, landsdekkende forvaltningsorgan som er med på å sikre forbrukerne trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
 
-Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglege råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
+Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglige råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
 
 ## Prosjekt
 

@@ -6,14 +6,16 @@ to: 2022-07
 # major = on the ring road, minor = hidden further out in the woods
 size: major
 tech: Kotlin, Spring Boot, PostgreSQL, RabbitMQ, React, TypeScript, Kubernetes, Helm, Jenkins, Keycloak, Maskinporten, ID-porten, Grafana, Kibana
+# Full list for the CV; tech above is the short list for the site
+cvTech: Kotlin, Spring Boot, React, PostgreSQL, Kubernetes, Helm, Swagger, Jest, JUnit, OAuth 2.0, Grafana, Elasticsearch, Kibana, SonarQube, Maskinporten, ID-porten, JSON Web Token (JWT), Postman, REST, REST Assured, Redux, Postscript, Ghostscript, Keycloak, Docker, Jenkins, CI/CD, Integrasjonstest, Gradle, Bitbucket, Kanban, Confluence, Jira, Figma, CSS, JavaScript, TypeScript, ES6, HTML5, Styled-components, Axios, Dokumentasjon, Mockito, RabbitMQ, Altinn
 coverAlt: alt
 ---
 
 ## Kunde
 
-Mattilsynet er et statlig, landsdekkende forvaltingsorgan som er med på å sikre forbrukerene trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
+Mattilsynet er et statlig, landsdekkende forvaltningsorgan som er med på å sikre forbrukerne trygg mat og trygt drikkevann. De skal fremme folke-, plante- , fiske- og dyrehelse, miljøvennlig produksjon og etisk forsvarlig hold av fisk og dyr. Mattilsynet har også oppgaver tilknyttet kosmetikk og legemiddel og fører tilsyn med dyrehelsepersonell.
 
-Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglege råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
+Mattilsynet sine roller er å utarbeide framlegg til, forvalte og rettlede om regelverk, føre et risikobasert tilsyn, formidle informasjon og kunnskap og ha beredskap. Mattilsynet skal gi faglige råd til Landbruks- og matdepartementet, Fiskeri- og kystdepartementet og Helse- og omsorgsdepartementet.
 
 ## Prosjekt
 

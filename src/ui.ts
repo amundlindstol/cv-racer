@@ -27,6 +27,9 @@ let contact: Contact | null = null;
 /** LinkedIn / GitHub links, plus contact details that appear only on click. */
 function contactRow(): HTMLElement {
   const row = el('div', undefined, 'contact-row');
+  const cv = el('a', t('cv'), 'btn ghost small');
+  cv.href = `${import.meta.env.BASE_URL}cv/?lang=${lang}`;
+  row.append(cv);
   for (const l of PUBLIC_LINKS) {
     const a = el('a', l.label, 'btn ghost small');
     a.href = l.href;

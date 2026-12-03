@@ -5,6 +5,8 @@ from: 2018-07
 to: 2018-12
 # major = on the ring road, minor = hidden further out in the woods
 size: minor
+# Full list for the CV (the site shows no tech chips for this project)
+cvTech: Python, Undervisning og veiledning
 coverAlt:
 ---
 

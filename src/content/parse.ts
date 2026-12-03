@@ -19,7 +19,7 @@ import type { Lang, ProjectSource, ProjectText } from './types';
  * (scripts/check-content.mjs).
  */
 
-const SHARED = ['from', 'to', 'size', 'tech', 'cover', 'coverAlt', 'color'] as const;
+const SHARED = ['from', 'to', 'size', 'tech', 'cvTech', 'cover', 'coverAlt', 'color'] as const;
 const PER_LANG = ['title', 'customer', 'tagline'] as const;
 
 const HEADINGS: Record<Lang, { customer: string; project: string; role: string }> = {
@@ -113,5 +113,6 @@ export function parseProject(slug: string, noSrc: string | undefined, enSrc: str
   if (f.coverAlt !== undefined) p.coverAlt = f.coverAlt;
   if (f.color) p.color = f.color;
   if (f.tech) p.tech = f.tech.split(',').map((t) => t.trim()).filter(Boolean);
+  if (f.cvTech) p.cvTech = f.cvTech.split(',').map((t) => t.trim()).filter(Boolean);
   return p;
 }

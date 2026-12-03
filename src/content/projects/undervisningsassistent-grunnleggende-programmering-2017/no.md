@@ -5,6 +5,8 @@ from: 2017-07
 to: 2017-12
 # major = on the ring road, minor = hidden further out in the woods
 size: minor
+# Full list for the CV (the site shows no tech chips for this project)
+cvTech: Undervisning og veiledning, Java
 coverAlt: alt
 ---
 
