@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { instanced, model, type ModelKey, type Placement } from "./assets";
 import type { Project } from "./data/projects";
 import { Track, TRACK } from "./track";
@@ -11,7 +12,7 @@ const coarse =
   typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 
 export const WORLD = {
-  half: 160, // hub ground texture covers -half..half
+  half: 160, // the hub: lawn, roads and plazas lie inside -half..half
   ringR: 60, // ring road radius
   roadW: 11,
   plazaR: 24, // central drift plaza
@@ -135,6 +136,66 @@ const angDist = (a: number, b: number) =>
 const excluded = (a: number) => EXCLUDE.some(([c, w]) => angDist(a, c) < w);
 
 const GRID = 16;
+
+/* ------------------------------------------------------------------ */
+/* Ground pieces                                                       */
+/* ------------------------------------------------------------------ */
+
+/** Lay an XY geometry flat on the ground, facing up. */
+const lay = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
+
+/** A strip `w` wide from (ax, az) to (bx, bz). */
+function strip(ax: number, az: number, bx: number, bz: number, w: number) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  return lay(new THREE.PlaneGeometry(Math.hypot(dx, dz), w))
+    .rotateY(Math.atan2(-dz, dx))
+    .translate((ax + bx) / 2, 0, (az + bz) / 2);
+}
+
+/** An axis-aligned rectangle from (x0, z0) to (x1, z1). */
+const rect = (x0: number, z0: number, x1: number, z1: number) =>
+  strip(x0, (z0 + z1) / 2, x1, (z0 + z1) / 2, z1 - z0);
+
+const disc = (x: number, z: number, r: number, segments = 48) =>
+  lay(new THREE.CircleGeometry(r, segments)).translate(x, 0, z);
+
+const ring = (x: number, z: number, r0: number, r1: number, segments: number, start = 0, length = Math.PI * 2) =>
+  lay(new THREE.RingGeometry(r0, r1, segments, 1, start, length)).translate(x, 0, z);
+
+/**
+ * Speckled grass that tiles every 12 m, fine enough to stay sharp from the
+ * game camera. `size` is the plane it covers, in metres.
+ */
+function grassTexture(size: number) {
+  const TILE = 12;
+  const S = coarse ? 512 : 1024;
+  const k = S / TILE;
+  const c = document.createElement("canvas");
+  c.width = c.height = S;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#86c45a";
+  g.fillRect(0, 0, S, S);
+  const rand = rng(11);
+  const speck = (n: number, min: number, max: number) => {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = rand() < 0.5 ? "rgba(70,140,60,0.35)" : "rgba(170,215,110,0.35)";
+      const s = (min + rand() * (max - min)) * k;
+      const x = rand() * S;
+      const y = rand() * S;
+      // Draw across the edges too so the tile repeats without a seam.
+      for (const ox of [0, -S]) for (const oy of [0, -S]) g.fillRect(x + ox, y + oy, s, s);
+    }
+  };
+  speck(110, 0.3, 0.9);
+  speck(900, 0.06, 0.22);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(size / TILE, size / TILE);
+  tex.anisotropy = 8;
+  return tex;
+}
 
 /* ------------------------------------------------------------------ */
 /* World                                                               */
@@ -408,146 +469,107 @@ export class World {
   /* ---------- ground ---------- */
 
   private buildGround() {
-    const S = coarse ? 2048 : 4096;
     const { half, ringR, roadW, plazaR } = WORLD;
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = S;
-    const g = canvas.getContext("2d")!;
-    const k = S / (half * 2);
-    const P = (v: number) => (v + half) * k;
+    // The ground used to be one canvas texture speckled with this.rand(). Burn
+    // the same number of draws so trees and clutter keep their places, on
+    // phones too (they drew fewer, so their world differed from desktops').
+    for (let i = 0; i < 421_600; i++) this.rand();
 
-    // Grass with a bit of speckle so speed reads well.
-    g.fillStyle = "#86c45a";
-    g.fillRect(0, 0, S, S);
-    for (let i = 0; i < (S / 2048) ** 2 * 26000; i++) {
-      const l = this.rand();
-      g.fillStyle = l < 0.5 ? "rgba(70,140,60,0.35)" : "rgba(170,215,110,0.35)";
-      const s = (2 + this.rand() * 5) * (S / 2048);
-      g.fillRect(this.rand() * S, this.rand() * S, s, s);
-    }
-    // Darker mown stripes, fading out towards the edge so it blends into the outer grass.
-    g.fillStyle = "rgba(60,120,50,0.08)";
-    g.save();
-    g.beginPath();
-    g.arc(P(0), P(0), (WORLD.hubR + 4) * k, 0, Math.PI * 2);
-    g.clip();
-    for (let x = 0; x < S; x += 64 * (S / 2048))
-      g.fillRect(x, 0, 32 * (S / 2048), S);
-    g.restore();
-    // Soft edge: the outer plane uses the same base green.
-    const edge = g.createRadialGradient(
-      P(0),
-      P(0),
-      (half - 18) * k,
-      P(0),
-      P(0),
-      half * k,
-    );
-    edge.addColorStop(0, "rgba(134,196,90,0)");
-    edge.addColorStop(1, "rgba(134,196,90,1)");
-    g.fillStyle = edge;
-    g.fillRect(0, 0, S, S);
-
-    const stroke = (w: number, style: string, dash: number[] = []) => {
-      g.lineWidth = w * k;
-      g.strokeStyle = style;
-      g.setLineDash(dash.map((d) => d * k));
-      g.lineCap = dash.length ? "butt" : "round";
-      g.beginPath();
-      g.arc(P(0), P(0), ringR * k, 0, Math.PI * 2);
-      for (const s of this.spokes) {
-        g.moveTo(P(s.ax), P(s.az));
-        g.lineTo(P(s.bx), P(s.bz));
-      }
-      g.stroke();
-    };
-    stroke(roadW + 2.4, "#f1ede2");
-    stroke(roadW + 2.4, "#e0463c", [2.4, 2.4]); // red/white curbs
-    stroke(roadW, "#4b505c");
-    stroke(0.45, "#f5d76e", [3, 3]);
-
-    // Central plaza: asphalt with drift circles.
-    g.setLineDash([]);
-    g.fillStyle = "#f1ede2";
-    g.beginPath();
-    g.arc(P(0), P(0), (plazaR + 1.2) * k, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "#545a66";
-    g.beginPath();
-    g.arc(P(0), P(0), plazaR * k, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = "rgba(255,255,255,0.55)";
-    g.lineWidth = 0.35 * k;
-    for (const r of [8, 16]) {
-      g.beginPath();
-      g.arc(P(0), P(0), r * k, 0, Math.PI * 2);
-      g.stroke();
-    }
-    // Start grid
-    for (let i = -2; i <= 2; i++) {
-      for (let j = 0; j < 2; j++) {
-        g.fillStyle = (i + j) % 2 === 0 ? "#ffffff" : "#222222";
-        g.fillRect(
-          P(i * 1.2 - 0.6),
-          P(-plazaR + 1 + j * 1.2),
-          1.2 * k,
-          1.2 * k,
-        );
-      }
-    }
-    // Garage apron
-    g.fillStyle = "#545a66";
-    g.fillRect(P(WORLD.garage.x - 4), P(WORLD.garage.z - 8), 9 * k, 16 * k);
-
-    // Zone plazas (only the ones on this texture)
-    for (const zn of this.zones) {
-      if (Math.abs(zn.x) > half - 12 || Math.abs(zn.z) > half - 12) continue;
-      g.fillStyle = "#e9dcc0";
-      g.beginPath();
-      g.arc(P(zn.x), P(zn.z), 10 * k, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#d6c6a3";
-      g.beginPath();
-      g.arc(P(zn.x), P(zn.z), 8.5 * k, 0, Math.PI * 2);
-      g.fill();
-    }
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(half * 2, half * 2),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }),
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    this.group.add(ground);
-
-    // Outer world: a small tiling grass texture.
-    const gc = document.createElement("canvas");
-    gc.width = gc.height = 256;
-    const gg = gc.getContext("2d")!;
-    gg.fillStyle = "#86c45a";
-    gg.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 1400; i++) {
-      gg.fillStyle =
-        this.rand() < 0.5 ? "rgba(70,140,60,0.35)" : "rgba(170,215,110,0.35)";
-      const s = 1 + this.rand() * 2.5;
-      gg.fillRect(this.rand() * 256, this.rand() * 256, s, s);
-    }
-    const gtex = new THREE.CanvasTexture(gc);
-    gtex.colorSpace = THREE.SRGBColorSpace;
-    gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping;
-    gtex.repeat.set(2000 / 24, 2000 / 24);
-    gtex.anisotropy = 4;
+    // Grass everywhere: a fine tiling texture, sharp up close.
     const outer = new THREE.Mesh(
       new THREE.PlaneGeometry(2000, 2000),
-      new THREE.MeshStandardMaterial({ map: gtex, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ map: grassTexture(2000), roughness: 1 }),
     );
     outer.rotation.x = -Math.PI / 2;
     outer.position.set(120, -0.02, 0);
     outer.receiveShadow = true;
     this.group.add(outer);
+
+    // Roads, curbs and markings are flat meshes rather than paint on a texture,
+    // so they stay as sharp as the cars. They don't write depth and draw in
+    // renderOrder, so each layer covers the ones before it, like paint.
+    let layer = 0;
+    const flat = (
+      geos: THREE.BufferGeometry[],
+      color: string,
+      extra: THREE.MeshStandardMaterialParameters = {},
+    ) => {
+      const mesh = new THREE.Mesh(
+        mergeGeometries(geos),
+        new THREE.MeshStandardMaterial({ color, roughness: 1, depthWrite: false, ...extra }),
+      );
+      geos.forEach((g) => g.dispose());
+      mesh.position.y = 0.01;
+      mesh.renderOrder = ++layer;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+    };
+
+    // Darker mown stripes on the hub lawn. Custom blending keeps them in the
+    // opaque pass, under the roads (transparent meshes would draw on top).
+    const stripes: THREE.BufferGeometry[] = [];
+    const lawnR = WORLD.hubR + 4;
+    for (let x = -half; x < half; x += 10) {
+      const xc = x + 2.5;
+      if (Math.abs(xc) >= lawnR) continue;
+      const h = Math.sqrt(lawnR ** 2 - xc ** 2);
+      stripes.push(rect(x, -h, x + 5, h));
+    }
+    flat(stripes, "#3c7832", { opacity: 0.045, blending: THREE.CustomBlending });
+
+    // The ring road and its spokes. The access road is cut where the hub ends:
+    // a plain asphalt strip takes it on to the drift track.
+    const spokes = this.spokes.map((s) => ({ ...s, bx: Math.min(s.bx, half), cut: s.bx > half }));
+    const solid = (w: number) => [
+      ring(0, 0, ringR - w / 2, ringR + w / 2, 256),
+      ...spokes.flatMap((s) => [
+        strip(s.ax, s.az, s.bx, s.bz, w),
+        disc(s.ax, s.az, w / 2),
+        ...(s.cut ? [] : [disc(s.bx, s.bz, w / 2)]),
+      ]),
+    ];
+    const dashed = (w: number, on: number) => {
+      const out: THREE.BufferGeometry[] = [];
+      const n = Math.round((2 * Math.PI * ringR) / (on * 2));
+      const step = (2 * Math.PI) / n;
+      for (let i = 0; i < n; i++) out.push(ring(0, 0, ringR - w / 2, ringR + w / 2, 6, i * step, step / 2));
+      for (const s of spokes) {
+        const len = Math.hypot(s.bx - s.ax, s.bz - s.az);
+        const ux = (s.bx - s.ax) / len;
+        const uz = (s.bz - s.az) / len;
+        for (let d = 0; d < len; d += on * 2) {
+          const e = Math.min(d + on, len);
+          out.push(strip(s.ax + ux * d, s.az + uz * d, s.ax + ux * e, s.az + uz * e, w));
+        }
+      }
+      return out;
+    };
+    flat(solid(roadW + 2.4), "#f1ede2");
+    flat(dashed(roadW + 2.4, 2.4), "#e0463c"); // red/white curbs
+    flat(solid(roadW), "#4b505c");
+    flat(dashed(0.45, 3), "#f5d76e");
+
+    // Central plaza: asphalt with drift circles and a start grid.
+    flat([disc(0, 0, plazaR + 1.2, 128)], "#f1ede2");
+    flat([disc(0, 0, plazaR, 128)], "#545a66");
+    flat([8, 16].map((r) => ring(0, 0, r - 0.175, r + 0.175, 128)), "#b2b5ba"); // 55 % white
+    const squares: THREE.BufferGeometry[][] = [[], []];
+    for (let i = -2; i <= 2; i++) {
+      for (let j = 0; j < 2; j++) {
+        const x = i * 1.2 - 0.6;
+        const z = -plazaR + 1 + j * 1.2;
+        squares[(i + j + 4) % 2].push(rect(x, z, x + 1.2, z + 1.2));
+      }
+    }
+    flat(squares[0], "#ffffff");
+    flat(squares[1], "#222222");
+    // Garage apron
+    const { garage } = WORLD;
+    flat([rect(garage.x - 4, garage.z - 8, garage.x + 5, garage.z + 8)], "#545a66");
+    // Plazas under the big projects (the small ones get sand pads below).
+    const majors = this.zones.filter((zn) => !zn.minor);
+    flat(majors.map((zn) => disc(zn.x, zn.z, 10)), "#e9dcc0");
+    flat(majors.map((zn) => disc(zn.x, zn.z, 8.5)), "#d6c6a3");
 
     // Access road outside the hub texture, plus dirt pads under the far zones.
     const asphalt = new THREE.MeshStandardMaterial({
