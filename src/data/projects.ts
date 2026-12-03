@@ -7,6 +7,7 @@ export interface Project extends ProjectText {
   from: string;
   to?: string;
   size: ProjectSource['size'];
+  featured?: boolean;
   cover?: string;
   coverAlt?: string;
   tech?: string[];

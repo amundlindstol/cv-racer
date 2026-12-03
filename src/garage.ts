@@ -75,11 +75,12 @@ export class Garage {
         const name = document.createElement('span');
         name.className = 'car-name';
         const ach = a.achievementFor(key);
-        name.textContent = !have ? t('locked') : ach ? ach.name[lang] : 'Sedan';
+        // Locked cars show their achievement's name too: it's the hint for the hunt.
+        name.textContent = ach ? ach.name[lang] : 'Sedan';
         btn.append(name);
         const state = document.createElement('span');
         state.className = 'car-state';
-        state.textContent = have ? (key === current ? t('chosen') : t('choose')) : '';
+        state.textContent = have ? (key === current ? t('chosen') : t('choose')) : `🔒 ${t('locked')}`;
         btn.append(state);
         btn.addEventListener('click', () => {
           a.car = key;

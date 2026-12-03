@@ -102,6 +102,13 @@ export class Track {
     return a.x * b.y - a.y * b.x;
   }
 
+  /** Give up on the lap in progress: the clock stops and the next start line crossing begins a fresh one. */
+  abortLap() {
+    this.lapStart = null;
+    this.next = 1;
+    this.missed = false;
+  }
+
   /** Where to put the car when it resets on the track. */
   resetPose(): { x: number; z: number; heading: number } {
     const i = this.cps[this.lastCp];
@@ -200,22 +207,24 @@ export class Track {
     const n = this.pts.length;
     const W = TRACK.width / 2;
     const ribbon = (inner: number, outer: number, y: number, color: (i: number) => THREE.Color | null) => {
+      // Each segment gets its own four corners, so a block's colour is solid
+      // instead of fading into its neighbour's (that read as a blur).
       const pos: number[] = [];
       const col: number[] = [];
       const idx: number[] = [];
-      for (let i = 0; i <= n; i++) {
+      const edge = (i: number) => {
         const p = this.pts[i % n];
         const t = this.tangents[i % n];
         const nx = -t.y;
         const nz = t.x;
-        pos.push(p.x + nx * inner, y, p.y + nz * inner, p.x + nx * outer, y, p.y + nz * outer);
-        const c = color(i % n) ?? new THREE.Color(0, 0, 0);
-        col.push(c.r, c.g, c.b, c.r, c.g, c.b);
-      }
+        return [p.x + nx * inner, y, p.y + nz * inner, p.x + nx * outer, y, p.y + nz * outer];
+      };
       for (let i = 0; i < n; i++) {
-        const a = i * 2;
-        // Skip segments the colour callback hid (null → black + skipped).
-        if (!color(i)) continue;
+        const c = color(i);
+        if (!c) continue;
+        const a = pos.length / 3;
+        pos.push(...edge(i), ...edge(i + 1));
+        for (let v = 0; v < 4; v++) col.push(c.r, c.g, c.b);
         idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
       }
       const g = new THREE.BufferGeometry();
@@ -260,6 +269,7 @@ export class Track {
     }
     const ctex = new THREE.CanvasTexture(checker);
     ctex.colorSpace = THREE.SRGBColorSpace;
+    ctex.magFilter = THREE.NearestFilter; // hard square edges up close
     const line = new THREE.Mesh(new THREE.PlaneGeometry(TRACK.width, 2), new THREE.MeshStandardMaterial({ map: ctex, roughness: 0.9 }));
     line.rotation.order = 'YXZ';
     line.rotation.y = Math.atan2(st.x, st.y);

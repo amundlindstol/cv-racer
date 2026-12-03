@@ -44,10 +44,11 @@ What the project was.
 What Amund did. Add one `## Rolle: …` section per role.
 ```
 
-- **Fields:** `title`, `customer` and an optional `tagline` go in both files. The shared fields (`from`, `to`, `size`, `tech`, `cover`, `coverAlt`, `color`) go in `no.md` only. Dates are `YYYY-MM`; leave `to` empty while a project is ongoing. `tech` is a comma-separated list. An optional `cvTech` holds the longer list shown in the CV; the CV falls back to `tech` without it.
+- **Fields:** `title`, `customer` and an optional `tagline` go in both files. The shared fields (`from`, `to`, `size`, `featured`, `tech`, `cover`, `coverAlt`, `color`) go in `no.md` only. Dates are `YYYY-MM`; leave `to` empty while a project is ongoing. `tech` is a comma-separated list. An optional `cvTech` holds the longer list shown in the CV; the CV falls back to `tech` without it.
 - **Headings:** `no.md` uses `## Kunde`, `## Prosjekt` and `## Rolle: <title>`. `en.md` uses `## Customer`, `## Project` and `## Role: <title>`.
 - **Text:** a small Markdown subset: paragraphs, `### headings`, `-` and `1.` lists, `**bold**`, `*italic*`, `[links](https://…)`.
 - **`size`:** `major` places the project on the ring road. `minor` places it farther out, where it is easier to miss.
+- **`featured`:** `true` puts a star by the project in the project list. Use it for the biggest projects.
 - **Add:** copy a folder, rename it, and edit both files. Put an optional cover image in `public/covers/`.
 - **Remove:** delete the folder.
 - **Check:** `npm run check:content` validates every file and names the file and the problem if one is malformed. `npm run build` runs it first.

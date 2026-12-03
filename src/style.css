@@ -507,6 +507,13 @@ button {
   margin: 0 22px 2px 0;
   font: 800 18px/1.15 var(--head);
 }
+#list-items h3 .star {
+  margin-right: 6px;
+  color: #f5b301;
+}
+#list-items .period .duration {
+  font-weight: 700;
+}
 #list-items .customer {
   margin: 0;
   font-size: 14px;

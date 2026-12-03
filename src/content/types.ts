@@ -19,6 +19,8 @@ export interface ProjectSource {
   to?: string;
   /** 'major' sits on the ring road; 'minor' is hidden further out. */
   size: 'major' | 'minor';
+  /** One of the biggest projects: starred in the project list. */
+  featured?: boolean;
   /** Path under public/, e.g. 'covers/my-project.jpg'. */
   cover?: string;
   coverAlt?: string;

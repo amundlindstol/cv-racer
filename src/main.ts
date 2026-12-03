@@ -385,6 +385,7 @@ async function main() {
 
   // --- loop ---
   const STEP = 1 / 120;
+  const LAP_LIMIT = 120; // seconds
   let acc = 0;
   let t0 = 0; // render time
   let sim = 0; // physics time, used for lap timing
@@ -430,6 +431,8 @@ async function main() {
         world.updateProps(STEP);
         sim += STEP;
         if (playing) track.update(car.x, car.z, car.vx, car.vz, sim, STEP).forEach(onLap);
+        // Back at the start plaza, or a lap past two minutes: drop the clock.
+        if (track.lapStart !== null && (sim - track.lapStart > LAP_LIMIT || Math.hypot(car.x, car.z) < WORLD.plazaR)) track.abortLap();
         acc -= STEP;
       }
 

@@ -1,5 +1,5 @@
 import type { Project } from './data/projects';
-import { formatMonth, formatTime, lang, t } from './i18n';
+import { formatDuration, formatMonth, formatTime, lang, t } from './i18n';
 import { renderMarkdown } from './markdown';
 import { PROFILE } from './content/profile';
 import { PUBLIC_LINKS, revealContact, type Contact } from './contact';
@@ -265,9 +265,19 @@ export class UI {
         li.style.setProperty('--c', p.color);
         const btn = el('button', undefined, 'card');
         btn.type = 'button';
-        btn.append(el('h3', p.title));
+        const h = el('h3', p.title);
+        if (p.featured) {
+          const star = el('span', '★', 'star');
+          star.title = t('featured');
+          star.setAttribute('aria-label', t('featured'));
+          star.setAttribute('role', 'img');
+          h.prepend(star);
+        }
+        btn.append(h);
         btn.append(el('p', p.customer, 'customer'));
-        btn.append(el('p', period(p), 'period'));
+        const per = el('p', period(p), 'period');
+        per.append(el('span', ` · ${formatDuration(p.from, p.to)}`, 'duration'));
+        btn.append(per);
         if (p.roles.length) {
           const ul = el('ul', undefined, 'roles');
           for (const r of p.roles) ul.append(el('li', r.title));

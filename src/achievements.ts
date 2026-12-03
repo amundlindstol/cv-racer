@@ -3,7 +3,7 @@ import type { Lang } from './content/types';
 
 /**
  * Hidden achievements. Each one unlocks a car. Conditions are never shown in
- * the UI — only the name, once unlocked.
+ * the UI, only the name, which doubles as the hint for locked cars.
  */
 export interface Achievement {
   id: string;

@@ -76,6 +76,10 @@ const STRINGS = {
     customer: "Kunde",
     period: "Periode",
     now: "nå",
+    years: "{n} år",
+    month1: "1 mnd",
+    months: "{n} mnd",
+    featured: "Et av de største prosjektene",
     aboutCustomer: "Om kunden",
     aboutProject: "Om prosjektet",
     roles: "Roller",
@@ -102,7 +106,7 @@ const STRINGS = {
     garage: "Garasje",
     garageTitle: "Garasjen",
     garageCount: "{n} / {total} biler",
-    locked: "???",
+    locked: "Låst",
     choose: "Velg",
     chosen: "Valgt",
     newCar: "🔓 Ny bil i garasjen",
@@ -185,6 +189,10 @@ const STRINGS = {
     customer: "Customer",
     period: "Period",
     now: "now",
+    years: "{n} yr",
+    month1: "1 mo",
+    months: "{n} mo",
+    featured: "One of the biggest projects",
     aboutCustomer: "About the customer",
     aboutProject: "About the project",
     roles: "Roles",
@@ -211,7 +219,7 @@ const STRINGS = {
     garage: "Garage",
     garageTitle: "The garage",
     garageCount: "{n} / {total} cars",
-    locked: "???",
+    locked: "Locked",
     choose: "Choose",
     chosen: "Selected",
     newCar: "🔓 New car in the garage",
@@ -293,6 +301,21 @@ export function formatMonth(ym: string | undefined): string {
     month: "short",
     year: "numeric",
   }).format(new Date(y, (m || 1) - 1, 1));
+}
+
+/** Length of a 'YYYY-MM' period, counting both end months: "2 år 4 mnd" / "2 yr 4 mo". */
+export function formatDuration(from: string, to: string | undefined): string {
+  const ym = (s: string) => s.split("-").map(Number);
+  const [y0, m0] = ym(from);
+  const d = new Date();
+  const [y1, m1] = to ? ym(to) : [d.getFullYear(), d.getMonth() + 1];
+  const total = Math.max(1, (y1 - y0) * 12 + (m1 - m0) + 1);
+  const y = Math.floor(total / 12);
+  const m = total % 12;
+  const parts: string[] = [];
+  if (y) parts.push(t("years", { n: y }));
+  if (m) parts.push(m === 1 ? t("month1") : t("months", { n: m }));
+  return parts.join(" ");
 }
 
 export function formatTime(s: number): string {

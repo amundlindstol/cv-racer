@@ -19,7 +19,7 @@ import type { Lang, ProjectSource, ProjectText } from './types';
  * (scripts/check-content.mjs).
  */
 
-const SHARED = ['from', 'to', 'size', 'tech', 'cvTech', 'cover', 'coverAlt', 'color'] as const;
+const SHARED = ['from', 'to', 'size', 'featured', 'tech', 'cvTech', 'cover', 'coverAlt', 'color'] as const;
 const PER_LANG = ['title', 'customer', 'tagline'] as const;
 
 const HEADINGS: Record<Lang, { customer: string; project: string; role: string }> = {
@@ -109,6 +109,8 @@ export function parseProject(slug: string, noSrc: string | undefined, enSrc: str
 
   const p: ProjectSource = { slug, from: f.from, size: f.size as ProjectSource['size'], no: no.text, en: en.text };
   if (f.to) p.to = f.to;
+  if (f.featured !== undefined && f.featured !== '' && f.featured !== 'true' && f.featured !== 'false') fail(`"featured" must be true or false, got "${f.featured}"`);
+  if (f.featured === 'true') p.featured = true;
   if (f.cover) p.cover = f.cover;
   if (f.coverAlt !== undefined) p.coverAlt = f.coverAlt;
   if (f.color) p.color = f.color;

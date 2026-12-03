@@ -5,6 +5,8 @@ from: 2020-04
 to: 2021-10
 # major = on the ring road, minor = hidden further out in the woods
 size: major
+# featured = one of the biggest projects, starred in the project list
+featured: true
 tech: Java EE, Oracle, Hibernate, WildFly, SOAP, REST, Jenkins, Groovy, Keycloak, Docker
 # Full list for the CV; tech above is the short list for the site
 cvTech: Java, Java EE, EJB, Jenkins, REST, SQL, Confluence, Jira, Scrum, XML, Git, Groovy, Bitbucket, JSON, JSP, WSDL, JBoss, SOAP, TestNG, Hibernate, Apache Maven, Flyway, HTML, Java Database Connectivity (JDBC), JSON Web Token (JWT), Keycloak, OAuth 2.0, ID-porten, Mockito, GeoJSON, JAX-WS, Oracle, SoapUI, Shell script, SonarQube, WildFly, ePhorte, WSL2, CSS, JavaScript, Docker, Postman, Swagger

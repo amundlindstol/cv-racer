@@ -5,6 +5,8 @@ from: 2022-10
 to: 2025-01
 # major = on the ring road, minor = hidden further out in the woods
 size: major
+# featured = one of the biggest projects, starred in the project list
+featured: true
 tech: Java, TypeScript, SvelteKit, Enonic XP, GraphQL, GCP, Terraform, Docker, Nginx, GitHub Actions, Playwright, WCAG, XState, Entra ID
 # Full list for the CV; tech above is the short list for the site
 cvTech: Java, Terraform, Cloud, GCP, Enonic CMS, GraphQL, Svelte, SvelteKit, TypeScript, Vite, Babel, Webpack, Cypress, Playwright, Jest, GitHub Actions, HTML, XML, Storybook, Universell utforming (UU), WCAG, Apollo, Microsoft Entra ID (Azure Active Directory), SonarQube Cloud, Nginx, Svelte Flow, XState, Ajv schema validator, Graph API, Docker, JavaScript ES5, ES6, ESLint, Prettier, CSS, SASS, GitHub pages, JavaScript, Headless CMS, GraphQL-Codegen, Vitest, Unleash, Percy, tsup, Rollup, Shell script, Gradle, Open Source, Automatisering, HTML5, React, Lighthouse, act, Dependabot, OpenLayers, Sentry, Postman, Miro, Cloud Run, Matomo, Elasticsearch, OpenAPI Specification (Swagger), Dokumentasjon, Grafana k6, Maskinporten, Figma, GitHub Copilot
