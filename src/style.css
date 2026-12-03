@@ -1542,3 +1542,96 @@ body.touch #fs {
   color: var(--ink-soft);
   text-align: right;
 }
+
+/* ---------- intro extras (fullscreen, music, multiplayer) ---------- */
+.extras {
+  list-style: none;
+  padding: 12px 14px;
+  margin: 0 0 22px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.4;
+  background: var(--paper-2);
+  border: 2px dashed rgba(0, 0, 0, 0.25);
+  border-radius: 14px;
+}
+.extras li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.extras li[hidden] {
+  display: none;
+}
+.extras .extra-icon {
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: center;
+}
+.extras strong {
+  margin-right: 4px;
+}
+.extras .kbd {
+  height: 22px;
+  min-width: 22px;
+  font-size: 11px;
+  border-bottom-width: 3px;
+  margin: 0 0 0 4px;
+  vertical-align: 1px;
+}
+@media (pointer: coarse) {
+  .extras .kbd {
+    display: none;
+  }
+}
+
+/* ---------- HUD name box = menu button ---------- */
+button.brand {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+button.brand:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--ink);
+}
+button.brand:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+button.brand:focus-visible {
+  outline: 3px solid #2b6fff;
+  outline-offset: 3px;
+}
+.brand-burger {
+  font-size: 0.85em;
+  margin-right: 2px;
+  opacity: 0.7;
+}
+
+/* A short wiggle when driving starts, so the HUD buttons get noticed. */
+.chip.nudge {
+  animation: nudge 0.6s ease-in-out 3;
+  animation-delay: var(--nudge-delay, 0s);
+}
+@keyframes nudge {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip.nudge {
+    animation: none;
+  }
+}

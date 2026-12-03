@@ -229,15 +229,43 @@ async function main() {
   }
   $('ios-tip').hidden = !(iosBrowser && isTouch);
 
+  // The name box in the HUD reopens the intro card as a pause menu; the car,
+  // the found projects and any multiplayer session are left as they are.
+  const openMenu = () => {
+    if (!playing || ui.menuOpen) return;
+    paused = true;
+    input.enabled = false;
+    ui.openMenu();
+  };
+  const closeMenu = () => {
+    if (!ui.menuOpen) return;
+    ui.closeMenu();
+    input.enabled = true;
+    paused = ui.listOpen || garage.isOpen;
+    clock.getDelta();
+    canvas.focus();
+  };
+  $('brand-btn').addEventListener('click', openMenu);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && ui.menuOpen) closeMenu();
+  });
+
   const start = () => {
     sound.start();
+    if (playing) return closeMenu();
     // On phones, hide the browser bars when the game starts (the tap counts as a user gesture).
-    if (isTouch && !playing) void setFullscreen(true);
-    if (playing) return;
+    if (isTouch) void setFullscreen(true);
     playing = true;
     input.enabled = true;
     ui.startGame();
     ui.toast(t('findAll'));
+    // Point out fullscreen, sound and multiplayer once the HUD appears.
+    [isTouch ? 'fs-touch' : 'fs', 'sound', 'mp'].forEach((id, i) => {
+      const b = $(id);
+      b.style.setProperty('--nudge-delay', `${0.8 + i * 0.25}s`);
+      b.classList.add('nudge');
+      b.addEventListener('animationend', () => b.classList.remove('nudge'), { once: true });
+    });
     if (isTouch) {
       touch.hidden = false;
       if (matchMedia('(orientation: portrait)').matches) {
@@ -247,7 +275,15 @@ async function main() {
       }
     }
   };
-  ui.ready(start, () => ui.openList(discovered));
+  ui.ready(start, () => {
+    // From the pause menu, the list replaces the menu and closing it resumes driving.
+    if (ui.menuOpen) {
+      ui.closeMenu();
+      input.enabled = true;
+    }
+    ui.openList(discovered);
+  });
+  $('extra-fs').hidden = !canFullscreen;
   $('reset').addEventListener('click', () => resetCar());
 
   // Sound panel (HUD button). Shortcuts: M = music on/off, N = next song.
@@ -305,10 +341,11 @@ async function main() {
   $('open-list').addEventListener('click', () => ui.openList(discovered));
   setupMultiplayerPanel(net, (m) => ui.toast(m, 2000));
 
-  // Ten taps on the name = the Konami code for phones.
+  // Ten taps on the name on the intro card = the Konami code for phones.
+  // (The HUD name box opens the menu, which shows this name.)
   let brandTaps = 0;
   let brandTimer = 0;
-  $('brand').addEventListener('click', () => {
+  $('intro-title').addEventListener('click', () => {
     brandTaps++;
     window.clearTimeout(brandTimer);
     brandTimer = window.setTimeout(() => (brandTaps = 0), 1500);

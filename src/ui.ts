@@ -148,11 +148,33 @@ export class UI {
     start.textContent = t('start');
     $('loader').classList.add('done');
     start.focus();
-    start.addEventListener('click', onStart, { once: true });
+    start.addEventListener('click', onStart);
     $('intro-list').addEventListener('click', onList);
   }
 
+  /** The intro card, reopened mid-game from the name box as a pause menu. */
+  get menuOpen() {
+    return this.playingStarted && !$('intro').hidden;
+  }
+
+  openMenu() {
+    const start = $<HTMLButtonElement>('start');
+    start.dataset.i18n = 'resume';
+    start.textContent = t('resume');
+    $('intro').hidden = false;
+    $('brand-btn').setAttribute('aria-expanded', 'true');
+    start.focus();
+  }
+
+  closeMenu() {
+    $('intro').hidden = true;
+    $('brand-btn').setAttribute('aria-expanded', 'false');
+  }
+
+  private playingStarted = false;
+
   startGame() {
+    this.playingStarted = true;
     $('intro').hidden = true;
     $('hud').hidden = false;
     $('minimap').hidden = false;
