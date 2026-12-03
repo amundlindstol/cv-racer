@@ -29,6 +29,3 @@ export interface ProjectSource {
   no: ProjectText;
   en: ProjectText;
 }
-
-/** Identity helper that gives type checking + autocomplete in project files. */
-export const project = (p: ProjectSource) => p;

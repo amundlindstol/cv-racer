@@ -17,15 +17,40 @@ npm run build    # static site in dist/
 - Phones and tablets get on-screen buttons. An **All projects** list view is always available, for recruiters in a hurry and for accessibility.
 
 ## Projects (edit here)
-Each project is a file in `src/content/projects/<slug>.ts`, and these files are the source of truth. Every file holds both languages (`no` is the default, `en` is the alternative). The texts are a small Markdown subset: paragraphs, `-` lists, `**bold**`, `*italic*`, `[links](https://…)`.
+Each project is a folder in `src/content/projects/<slug>/` with two Markdown files: `no.md` (Norwegian, the default) and `en.md` (English). These files are the source of truth, and the folder name is the slug.
 
-- **Edit:** open the file and change the text.
-- **Add:** copy an existing file, rename it, and change `slug`. Put an optional cover image in `public/covers/`.
-- **`size`:** `'major'` places the project on the ring road. `'minor'` places it farther out, where it is easier to miss.
-- **Remove:** delete the file.
+```markdown
+---
+title: Givy
+customer: Givy
+from: 2025-03
+to: 2025-04
+size: major
+tech: Kotlin, Ktor, Next.js
+cover: covers/givy.png
+coverAlt:
+---
 
-### One-time import from Sanity
-`npm run import:sanity` reads `SANITY_TOKEN` from `.env.local` (gitignored and never bundled). It writes any *missing* project files and covers. Existing files are skipped unless you pass `-- --force`.
+## Kunde
+
+Who the customer is.
+
+## Prosjekt
+
+What the project was.
+
+## Rolle: Fullstack-utvikler
+
+What Amund did. Add one `## Rolle: …` section per role.
+```
+
+- **Fields:** `title`, `customer` and an optional `tagline` go in both files. The shared fields (`from`, `to`, `size`, `tech`, `cover`, `coverAlt`, `color`) go in `no.md` only. Dates are `YYYY-MM`; leave `to` empty while a project is ongoing. `tech` is a comma-separated list.
+- **Headings:** `no.md` uses `## Kunde`, `## Prosjekt` and `## Rolle: <title>`. `en.md` uses `## Customer`, `## Project` and `## Role: <title>`.
+- **Text:** a small Markdown subset: paragraphs, `### headings`, `-` and `1.` lists, `**bold**`, `*italic*`, `[links](https://…)`.
+- **`size`:** `major` places the project on the ring road. `minor` places it farther out, where it is easier to miss.
+- **Add:** copy a folder, rename it, and edit both files. Put an optional cover image in `public/covers/`.
+- **Remove:** delete the folder.
+- **Check:** `npm run check:content` validates every file and names the file and the problem if one is malformed. `npm run build` runs it first.
 
 ## Language
 Norwegian is the default; English is behind the NO/EN toggle. The choice is saved in localStorage. All UI strings live in `src/i18n.ts`.
