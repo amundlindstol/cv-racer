@@ -348,7 +348,7 @@ button {
   position: fixed;
   top: 88px;
   right: 16px;
-  width: min(400px, calc(100vw - 32px));
+  width: min(600px, calc(100vw - 32px));
   max-height: calc(100vh - 290px);
   overflow: auto;
   background: var(--paper);
@@ -1593,7 +1593,9 @@ button.brand {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
 }
 button.brand:hover {
   transform: translateY(-1px);
