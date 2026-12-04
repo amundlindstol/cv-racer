@@ -8,7 +8,7 @@ size: major
 featured: true
 tech: Kotlin, Spring Boot, React, Kubernetes
 # Full list for the CV; tech above is the short list for the site (at most 4)
-cvTech: Kotlin, Spring Boot, React, PostgreSQL, Kubernetes, Helm, Swagger, Jest, JUnit, OAuth 2.0, Grafana, Elasticsearch, Kibana, SonarQube, Maskinporten, ID-porten, JSON Web Token (JWT), Postman, REST, REST Assured, Redux, Postscript, Ghostscript, Keycloak, Docker, Jenkins, CI/CD, Integrasjonstest, Gradle, Bitbucket, Kanban, Confluence, Jira, Figma, CSS, JavaScript, TypeScript, ES6, HTML5, Styled-components, Axios, Dokumentasjon, Mockito, RabbitMQ, Altinn
+cvTech: Kotlin, Spring Boot, React, PostgreSQL, Kubernetes, Helm, Swagger, Jest, JUnit, OAuth 2.0, Grafana, Elasticsearch, Kibana, SonarQube, Maskinporten, ID-porten, JSON Web Token (JWT), Postman, REST, REST Assured, Redux, Postscript, Ghostscript, Keycloak, Docker, Jenkins, CI/CD, Integrasjonstest, Gradle, Bitbucket, Kanban, Confluence, Jira, Figma, CSS, JavaScript, TypeScript, ES6, HTML5, Styled-components, Axios, Dokumentasjon, Mockito, RabbitMQ, Altinn, React Router, React Hook Form, date-fns, React Testing Library
 coverAlt: alt
 ---
 

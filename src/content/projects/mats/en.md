@@ -31,6 +31,8 @@ Amund has played a significant role in automation. He has worked diligently to a
 
 The tools he became well acquainted with were Jenkins, groovy, Kotlin, bash script, AWX, Atlassian API. Amund automated many small tasks and ended up creating a Jenkins job that cut down the delivery time from one day to half an hour.
 
+He also built a dedicated automation API in Kotlin and Spring Boot. The API receives webhooks from Bitbucket when code is merged, finds the related Jira issues, and updates them with production date, fix version and status through the Jira, Bitbucket and Artifactory REST APIs. This made the release note for each release generate itself. The API was built with Jib, checked with detekt, JaCoCo and OWASP Dependency-Check, and deployed through Jenkins.
+
 ## Role: Release Manager
 
 As a release manager, Amund was responsible for delivering new versions of MATS. The role involved keeping track of when and what was to be delivered, then creating a new version and delivering it along with a delivery note detailing any changes in configuration or DB. Since Amund also worked extensively with process automation, this role was central in identifying all the manual steps that could be automated away.

@@ -24,7 +24,7 @@ The team has created a form builder with more advanced functionality than the fo
 ## Role: Fullstack developer
 
 Guide
-Amund has produced an open-source guide application for the CMS. He developed the application using graph theory and consistently focused on performance. By making the graph traversal algorithm available on the client-side, each click ended up taking just a few milliseconds. He also created a node-based graphical overview of guides with the option to test the guide and receive notifications about any deficiencies in the setup.
+Amund has produced an open-source guide application for the CMS. He developed the application using graph theory and consistently focused on performance. By making the graph traversal algorithm available on the client-side, each click ended up taking just a few milliseconds. He also created a node-based graphical overview of guides with the option to test the guide and receive notifications about any deficiencies in the setup. The graphical overview is built with React Flow and dagre for automatic layout, and the app is published on Enonic Market so others can use it.
 
 Integrations
 Amund has integrated the CMS with the hearing system from the Norwegian Directorate for Education and Training. He has also integrated the CMS with MAKE for automatic distribution of newsletters based on content, news, and active regulatory processes. He has worked closely with MAKE to implement an RSS feed that is used to send scheduled and personalized newsletters.
@@ -32,7 +32,7 @@ Amund has integrated the CMS with the hearing system from the Norwegian Director
 Amund has integrated the CMS with critical csv files that are generated nightly by the legacy system at the Norwegian Food Safety Authority. The integration was done by writing isolated Java code that downloads the files and transforms them into Json format to easily replace the solution in the future. Scheduling with retry logic and notifications was used to increase speed and reduce risk.
 
 Mussel Warning
-Amund has created a new solution for mussel warnings. The solution was to replace a mobile app with a map, and the overview on the old website. The data foundation consisted of Excel sheets in various formats that are regularly received via email. The data then had to be manually plotted into 3 different systems. Since we had a tight deadline, a dynamic Excel template was created that could be uploaded to the CMS. The solution also includes a mobile-friendly OpenLayers map module.
+Amund has created a new solution for mussel warnings. The solution was to replace a mobile app with a map, and the overview on the old website. The data foundation consisted of Excel sheets in various formats that are regularly received via email. The data then had to be manually plotted into 3 different systems. Since we had a tight deadline, a dynamic Excel template was created that could be uploaded to the CMS. The solution also includes a mobile-friendly OpenLayers map module. The Excel files are read and validated in the CMS with Apache POI.
 
 Search
 Amund has developed the search functionality on the Norwegian Food Safety Authority by crawling the websites and files that are publicly available. The solution also has a trigger function that ensures individual pages and related pages will be re-crawled if a new version of the page is published.
@@ -49,6 +49,12 @@ Amund has contributed to developing an advanced form builder that enables anyone
 Maintenance
 Amund has conducted several major refactorings and updates to ensure a longer lifespan for the project. Among other things, he has consolidated everything related to GraphQL into a separate adapter package to keep logic separated and potentially publish the package so that anyone can retrieve information from mattilsynet.no without writing a line of GraphQL. A version of this adapter solution was also created for Next by the CMS provider. He also gathered several projects into a monorepo without losing Git history, and set up automatic jobs that make parts of the monorepo open source.
 
+Testing
+Amund built the test setup for the frontend: unit tests with Vitest and Testing Library, API mocking with Mock Service Worker (MSW), end-to-end tests in Playwright with automatic accessibility checks through axe-core, and visual regression tests with Percy. Test coverage is reported to Codecov.
+
+Open-source contributions
+Amund has contributed to several of Enonic's open-source apps that Mattilsynet uses. He fixed bugs in the Explorer search engine, added configuration for URL patterns in the Guillotine GraphQL API, and added new options to the RSS and sitemap apps.
+
 AI tools
 Amund used GitHub Copilot under the customer's licence and in line with the customer's guidelines. He used it for drafts and for generating test cases, in small and focused changes, and reviewed and edited all code himself. Sensitive files such as .env were excluded, so secrets were never sent to the tool.
 
@@ -62,6 +68,6 @@ Amund has written complex jobs to automatically roll out code across various env
 Amund has set up an NGINX reverse proxy to facilitate a gradual transition from the old to the new website. By redirecting network traffic to a proxy, it became easy to partially route old content to new. The proxy was also used for caching and to directly route certain paths to the CMS.
 
 Security
-Amund has conducted several risk and vulnerability analyses on internal and external systems. He has identified several opportunities for improvement and implemented these. Among other things, he has implemented SSO for the CMS and synchronized groups and permissions with Microsoft Graph API. By doing this, he opened up read access for most and granulated write permissions for certain teams. He also implemented Content Security Policy for the frontend and security headers, which later stopped a potential XSS attack he discovered. He also ensures to keep track of critical CVEs that affect the project and mitigate these.
+Amund has conducted several risk and vulnerability analyses on internal and external systems. He has identified several opportunities for improvement and implemented these. Among other things, he has implemented SSO for the CMS and synchronized groups and permissions with Microsoft Graph API. By doing this, he opened up read access for most and granulated write permissions for certain teams. He also implemented Content Security Policy for the frontend and security headers, which later stopped a potential XSS attack he discovered. He also ensures to keep track of critical CVEs that affect the project and mitigate these. The GCP infrastructure is protected by Cloud Armor (WAF) in front of the load balancers.
 
 Amund has conducted stress testing for all system entry points. After thorough testing, he adjusted scaling and memory to become optimal for achieving high performance at low cost. He has also ensured monitoring of the applications by collecting logs from various systems into a "sink", and has set up multiple alerts to Slack about potential DDOS attacks and critical errors in the code.

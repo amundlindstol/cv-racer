@@ -9,7 +9,7 @@ size: major
 featured: true
 tech: Java, Oracle, Hibernate, REST
 # Full list for the CV; tech above is the short list for the site (at most 4)
-cvTech: Java, Java EE, EJB, Jenkins, REST, SQL, Confluence, Jira, Scrum, XML, Git, Groovy, Bitbucket, JSON, JSP, WSDL, JBoss, SOAP, TestNG, Hibernate, Apache Maven, Flyway, HTML, Java Database Connectivity (JDBC), JSON Web Token (JWT), Keycloak, OAuth 2.0, ID-porten, Mockito, GeoJSON, JAX-WS, Oracle, SoapUI, Shell script, SonarQube, WildFly, ePhorte, WSL2, CSS, JavaScript, Docker, Postman, Swagger
+cvTech: Java, Java EE, EJB, Jenkins, REST, SQL, Confluence, Jira, Scrum, XML, Git, Groovy, Bitbucket, JSON, JSP, WSDL, JBoss, SOAP, TestNG, Hibernate, Apache Maven, Flyway, HTML, Java Database Connectivity (JDBC), JSON Web Token (JWT), Keycloak, OAuth 2.0, ID-porten, Mockito, GeoJSON, JAX-WS, Oracle, SoapUI, Shell script, SonarQube, WildFly, ePhorte, WSL2, CSS, JavaScript, Docker, Postman, Swagger, Kotlin, Spring Boot, Spring Cloud OpenFeign, Jira REST API, Bitbucket REST API, JFrog Artifactory, Webhooks, Jib, detekt, OWASP Dependency-Check, JaCoCo, Logstash, Ansible AWX
 coverAlt:
 ---
 
@@ -40,6 +40,8 @@ I Mattilsynet har Amund fungert som "Security Champion", som innebærer et konti
 Amund har hatt en stor rolle innen automatisering. Han har jobbet iherdig for å automatisere vekk manuelle prosesser slik at utviklerene kan bruke mindre tid på unødvendige tastetrykk og "context switching".
 
 Verktøyene han ble godt kjent med var Jenkins, groovy, Kotlin, bash script, AWX, Atlassian API. Amund automatiserte mange småjobber og endte opp med å lage en Jenkins jobb som kuttet ned leveransetiden fra en dag til en halvtime.
+
+Han bygde også et eget automatiserings-API i Kotlin og Spring Boot. API-et tar imot webhooks fra Bitbucket når kode merges, finner de tilknyttede Jira-sakene og oppdaterer dem med produksjonsdato, fix-version og status gjennom REST-API-ene til Jira, Bitbucket og Artifactory. Slik ble leveransenotatet for hver release generert automatisk. API-et ble bygget med Jib, sjekket med detekt, JaCoCo og OWASP Dependency-Check, og rullet ut gjennom Jenkins.
 
 ## Rolle: Releasemanager
 

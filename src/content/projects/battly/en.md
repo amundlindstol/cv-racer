@@ -15,6 +15,6 @@ The battery should be able to be monitored and controlled through a web app. The
 
 ## Role: Frontend Developer
 
-Amund developed the solution in React using the Material UI component library. He used Redux for state management and Highcharts for displaying and interacting with graphs. For CI/CD, he utilized Azure. Amund had free rein when it came to the choice of languages and tools, but he chose a reliable stack to be able to hand over the MVP without causing issues for further development.
+Amund developed the solution in React using the Material UI component library. He used Redux Toolkit with thunks for state and API calls, React Router for navigation, Highcharts for interactive graphs with history and predictions, and dayjs for time periods and time zones. Battery status was shown with custom animated SVG icons. Build and deployment ran through Azure Pipelines to Azure. Amund had free rein when it came to the choice of languages and tools, but he chose a reliable stack to be able to hand over the MVP without causing issues for further development.
 
 As the sole front-end developer on the project, Amund had a great responsibility to ensure that the user interface was delivered as agreed and within the estimated time. He was also very meticulous about keeping the code uncomplicated and tidy so that the next developer would have a smooth transition without the need for overlap and code review.

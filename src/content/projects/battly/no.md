@@ -7,7 +7,7 @@ to: 2022-08
 size: major
 tech: React, Azure, Redux, Highcharts
 # Full list for the CV; tech above is the short list for the site (at most 4)
-cvTech: React, Azure App Service, Azure DevOps, CSS, Webpack, Highcharts, JavaScript, TypeScript, ESLint, Tailwind CSS, ES6, Jest, OpenAPI Specification (Swagger), Material UI (MUI), dayjs, Axios, Prettier, Redux, Dokumentasjon
+cvTech: React, Azure App Service, Azure DevOps, CSS, Webpack, Highcharts, JavaScript, TypeScript, ESLint, Tailwind CSS, ES6, Jest, OpenAPI Specification (Swagger), Material UI (MUI), dayjs, Axios, Prettier, Redux, Dokumentasjon, Redux Toolkit, React Router, Emotion, Create React App, React Testing Library, Azure Pipelines
 coverAlt: alt
 ---
 
@@ -23,6 +23,6 @@ Batteriet skulle kunne monitoreres og styres gjennom en webapp. Dashbordet skull
 
 ## Rolle: Frontend-utvikler
 
-Amund utviklet løsningen i React med komponentbiblioteket Material UI. Han benyttet Redux for håndtering av states og Highcharts for visning og interaksjon med grafer. For CI/CD benyttet han Azure. Amund hadde frie tøyler når det kom til bruk av språk og verktøy, men valgte en trygg stack for å kunne overlevere MVPen uten å skape problemer for videre utvikling.
+Amund utviklet løsningen i React med komponentbiblioteket Material UI. Han brukte Redux Toolkit med thunks for state og API-kall, React Router for navigasjon, Highcharts for interaktive grafer med historikk og prediksjon, og dayjs for tidsperioder og tidssoner. Batteristatus ble vist med egne animerte SVG-ikoner. Bygg og utrulling gikk gjennom Azure Pipelines til Azure. Amund hadde frie tøyler når det kom til bruk av språk og verktøy, men valgte en trygg stack for å kunne overlevere MVPen uten å skape problemer for videre utvikling.
 
 Som eneste front-end utvikler på prosjektet hadde Amund et stort ansvar for å sørge for at brukergrensesnittet ble levert som avtalt og innenfor estimert tid. Han var også veldig nøye med å holde koden ukomplisert og ryddig slik at neste utvikler ville få en smidig overgang uten behov for overlapp og gjennomgang av kode.
