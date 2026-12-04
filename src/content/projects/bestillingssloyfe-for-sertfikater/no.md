@@ -5,6 +5,7 @@ from: 2019-06
 to: 2020-04
 # major = on the ring road, minor = hidden further out in the woods
 size: major
+featured: true
 tech: Java, Spring Boot, Oracle SQL, Docker
 # Full list for the CV; tech above is the short list for the site (at most 4)
 cvTech: Java, Spring Boot, Microservices, SQL, Tomcat, Scrum, Struts, Kanban, Dropwizard, Flyway, REST, Kibana, SonarQube, Log4j, Git, Apache Maven, Docker, Mockito, JUnit, Docker Compose, Postman, Oracle SQL, Oracle
