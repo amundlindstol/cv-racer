@@ -5,6 +5,7 @@ from: 2021-10
 to: 2022-07
 # major = on the ring road, minor = hidden further out in the woods
 size: major
+featured: true
 tech: Kotlin, Spring Boot, PostgreSQL, RabbitMQ, React, TypeScript, Kubernetes, Helm, Jenkins, Keycloak, Maskinporten, ID-porten, Grafana, Kibana
 # Full list for the CV; tech above is the short list for the site
 cvTech: Kotlin, Spring Boot, React, PostgreSQL, Kubernetes, Helm, Swagger, Jest, JUnit, OAuth 2.0, Grafana, Elasticsearch, Kibana, SonarQube, Maskinporten, ID-porten, JSON Web Token (JWT), Postman, REST, REST Assured, Redux, Postscript, Ghostscript, Keycloak, Docker, Jenkins, CI/CD, Integrasjonstest, Gradle, Bitbucket, Kanban, Confluence, Jira, Figma, CSS, JavaScript, TypeScript, ES6, HTML5, Styled-components, Axios, Dokumentasjon, Mockito, RabbitMQ, Altinn
