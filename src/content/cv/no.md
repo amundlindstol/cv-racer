@@ -13,7 +13,7 @@ Jeg er analytisk, løsningsorientert og en realistisk optimist – jeg tror det 
 
 ## Fakta
 
-- Tittel | Seniorkonsulent
+- Tittel | Senior fullstack-utvikler
 - Sektor | Offentlig sektor, utdanning, sikkerhet, energi, veldedig organisasjon, konsulenthus
 - Nettside | [lindstol.dev](https://lindstol.dev)
 - Født | 1994
