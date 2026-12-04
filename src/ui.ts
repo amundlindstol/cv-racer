@@ -21,6 +21,13 @@ function chips(items: readonly string[]) {
   return ul;
 }
 
+/** A small "full list in the CV" link under a short list of chips. */
+function cvMore(text: string, hash = '') {
+  const a = el('a', text, 'cv-more');
+  a.href = `${import.meta.env.BASE_URL}cv/?lang=${lang}${hash ? `#${hash}` : ''}`;
+  return a;
+}
+
 /** Set after a person clicks "show contact info"; kept for the rest of the visit. */
 let contact: Contact | null = null;
 
@@ -119,7 +126,7 @@ export class UI {
     }
     const facts = el('dl', undefined, 'facts');
     for (const [k, v] of PROFILE[L].facts) facts.append(el('dt', k), el('dd', v));
-    root.replaceChildren(h, el('p', PROFILE[L].summary, 'summary'), groups, facts, contactRow());
+    root.replaceChildren(h, el('p', PROFILE[L].summary, 'summary'), groups, cvMore(t('allSkills')), facts, contactRow());
     $('intro-links').replaceChildren(contactRow());
   }
 
@@ -207,7 +214,7 @@ export class UI {
     root.append(meta);
     if (p.tech?.length) {
       const s = el('section', undefined, 'tech');
-      s.append(el('h4', t('tech')), chips(p.tech));
+      s.append(el('h4', t('tech')), chips(p.tech), cvMore(t('allTech'), p.slug));
       root.append(s);
     }
     if (p.projectText) {

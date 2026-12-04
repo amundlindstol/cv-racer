@@ -7,8 +7,8 @@ to: 2026-04
 size: major
 # featured = one of the biggest projects, starred in the project list
 featured: true
-tech: Kotlin, Spring Boot, Next.js, TypeScript, Enonic XP, OpenSearch, GCP / NAIS, Kubernetes, GitHub Actions, Entra ID, Vertex AI, Playwright
-# Full list for the CV; tech above is the short list for the site
+tech: Kotlin, Next.js, Enonic XP, GCP / NAIS
+# Full list for the CV; tech above is the short list for the site (at most 4)
 cvTech: Enonic CMS, Java, Kotlin, Spring Boot, OpenSearch, TypeScript, Next.js, GCP, NAIS, GitHub Actions, Microsoft Entra ID (Azure Active Directory), Aksel, Umami, Metabase, Schema.org, JSON-LD, Qbrick, Vertex AI, Siteimprove, Skyra, DNS, Cloudflare, MAKE nyhetsbrev, GitHub Copilot, Vitest, Playwright, Kubernetes
 ---
 

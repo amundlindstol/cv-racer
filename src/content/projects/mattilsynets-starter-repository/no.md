@@ -5,8 +5,8 @@ from: 2021-09
 to: 2021-10
 # major = on the ring road, minor = hidden further out in the woods
 size: major
-tech: Kotlin, Spring Boot, Spring Security, PostgreSQL, Flyway, Docker, Keycloak, OAuth 2.0, Swagger
-# Full list for the CV; tech above is the short list for the site
+tech: Kotlin, Spring Boot, PostgreSQL, Keycloak
+# Full list for the CV; tech above is the short list for the site (at most 4)
 cvTech: Kotlin, Spring Boot, Microservices, PostgreSQL, SQL, Apache Maven, Scrum, Flyway, REST, Kibana, SonarQube, Log4j, Docker, Git, OAuth 2.0, Dokumentasjon, Keycloak, OpenAPI Specification (Swagger)
 coverAlt:
 ---

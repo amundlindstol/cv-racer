@@ -36,6 +36,7 @@ function rows(list: CvRow[], cls: string) {
 
 function project(p: Project, showCustomer: boolean) {
   const art = el('article', 'cv-project');
+  art.id = p.slug; // the game's project pages link here
   art.append(
     el(
       'header',
@@ -104,3 +105,5 @@ document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) =>
 );
 onLangChange(render);
 render();
+// The page is built by script, so jump to /cv/#<project> ourselves.
+if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();

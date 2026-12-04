@@ -19,6 +19,9 @@ import type { Lang, ProjectSource, ProjectText } from './types';
  * (scripts/check-content.mjs).
  */
 
+/** Most chips on a project page; the CV shows the full cvTech list. */
+export const MAX_TECH = 4;
+
 const SHARED = ['from', 'to', 'size', 'featured', 'tech', 'cvTech', 'cover', 'coverAlt', 'color'] as const;
 const PER_LANG = ['title', 'customer', 'tagline'] as const;
 
@@ -115,6 +118,8 @@ export function parseProject(slug: string, noSrc: string | undefined, enSrc: str
   if (f.coverAlt !== undefined) p.coverAlt = f.coverAlt;
   if (f.color) p.color = f.color;
   if (f.tech) p.tech = f.tech.split(',').map((t) => t.trim()).filter(Boolean);
+  // The site shows only a few key technologies; the full list goes in cvTech.
+  if (p.tech && p.tech.length > MAX_TECH) fail(`"tech" lists ${p.tech.length} technologies; keep the ${MAX_TECH} most relevant and put the rest in "cvTech"`);
   if (f.cvTech) p.cvTech = f.cvTech.split(',').map((t) => t.trim()).filter(Boolean);
   return p;
 }

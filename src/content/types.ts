@@ -24,7 +24,7 @@ export interface ProjectSource {
   /** Path under public/, e.g. 'covers/my-project.jpg'. */
   cover?: string;
   coverAlt?: string;
-  /** Key technologies, shown as chips on the project page. */
+  /** The few (at most 4) most relevant technologies, shown as chips on the project page. */
   tech?: string[];
   /** Full technology list for the CV; falls back to tech. */
   cvTech?: string[];

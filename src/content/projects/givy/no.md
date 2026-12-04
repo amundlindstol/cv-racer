@@ -5,8 +5,8 @@ from: 2025-03
 to: 2025-04
 # major = on the ring road, minor = hidden further out in the woods
 size: major
-tech: Kotlin, Ktor, Next.js, React, TypeScript, Azure, Terraform, GitHub Actions, Vipps, OAuth 2.0, Docker
-# Full list for the CV; tech above is the short list for the site
+tech: Kotlin, Ktor, Next.js, Terraform
+# Full list for the CV; tech above is the short list for the site (at most 4)
 cvTech: Kotlin, Ktor, React, TypeScript, JavaScript, Azure Cloud Services, Terraform, Vipps, SEO, OAuth 2.0, GitHub, GitHub Actions, Postman, OpenAPI, Docker, REST, Kotest, Squidex, TanStack Query, Radix UI, GitHub Copilot
 cover: covers/givy.png
 coverAlt:

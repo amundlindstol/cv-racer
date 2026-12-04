@@ -1181,6 +1181,19 @@ body.touch #panel {
 .tech {
   margin: 0 0 18px;
 }
+.cv-more {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.cv-more:hover {
+  color: var(--ink);
+}
+.profile .cv-more {
+  margin: 0 0 14px;
+}
 .profile {
   margin: 0 0 22px;
   padding: 18px 20px;

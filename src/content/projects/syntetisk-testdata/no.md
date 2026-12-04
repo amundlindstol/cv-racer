@@ -5,8 +5,8 @@ from: 2021-06
 to: 2021-09
 # major = on the ring road, minor = hidden further out in the woods
 size: major
-tech: Python, SQLAlchemy, Oracle, PostgreSQL, Docker, PyTest, GDPR
-# Full list for the CV; tech above is the short list for the site
+tech: Python, SQLAlchemy, PostgreSQL, PyTest
+# Full list for the CV; tech above is the short list for the site (at most 4)
 cvTech: SQLAlchemy, SQL, Python, Object Relational Mapping (ORM), Docker, Oracle SQL Developer, PostgreSQL, Oracle Database, Personvern / GDPR, Syntetiske data, Domenedrevet design (DDD), Enhetstesting, Bitbucket, Confluence, Jira, PyTest, Dokumentasjon
 coverAlt: alt
 ---
