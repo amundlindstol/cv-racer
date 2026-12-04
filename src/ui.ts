@@ -27,7 +27,7 @@ let contact: Contact | null = null;
 /** LinkedIn / GitHub links, plus contact details that appear only on click. */
 function contactRow(): HTMLElement {
   const row = el('div', undefined, 'contact-row');
-  const cv = el('a', t('cv'), 'btn ghost small');
+  const cv = el('a', t('cv'), 'btn primary small');
   cv.href = `${import.meta.env.BASE_URL}cv/?lang=${lang}`;
   row.append(cv);
   for (const l of PUBLIC_LINKS) {
@@ -363,17 +363,21 @@ export class UI {
   }
 
   private lapShown = false;
-  lap(track: Track, time: number, show: boolean) {
+  /** Lap box. On the drift track, `drift` swaps last/best lap times for scores and shows the lap's drift points. */
+  lap(track: Track, time: number, show: boolean, drift?: { cur: number; last: number | null; best: number | null }) {
     const box = $('lap');
     if (show !== this.lapShown) {
       box.hidden = !show;
       this.lapShown = show;
     }
     if (!show) return;
+    box.classList.toggle('drift-mode', !!drift);
     const cur = track.currentTime(time);
     $('lap-cur').textContent = cur === null ? '–:––.––' : formatTime(cur);
-    $('lap-last').textContent = track.lastLap === null ? '–' : formatTime(track.lastLap);
-    $('lap-best').textContent = track.best === null ? '–' : formatTime(track.best);
+    const pts = (n: number | null) => (n === null ? '–' : String(Math.round(n)));
+    $('lap-pts').textContent = drift ? pts(track.lapStart === null ? null : drift.cur) : '';
+    $('lap-last').textContent = drift ? pts(drift.last) : track.lastLap === null ? '–' : formatTime(track.lastLap);
+    $('lap-best').textContent = drift ? pts(drift.best) : track.best === null ? '–' : formatTime(track.best);
   }
 
   private wrong = false;
@@ -419,22 +423,36 @@ export class UI {
     g.beginPath();
     g.arc(ox, oz, WORLD.plazaR * k, 0, Math.PI * 2);
     g.fill();
-    // Track
-    const pts = world.track.pts;
-    g.lineWidth = 16 * k;
+    // Project road, its pit stops, the drift track road and both tracks.
     g.lineJoin = 'round';
-    g.beginPath();
-    pts.forEach((p, i) => (i ? g.lineTo(...P(p.x, p.y)) : g.moveTo(...P(p.x, p.y))));
-    g.closePath();
-    g.stroke();
-    // Start line
-    const s0 = world.track.gate(0);
+    const line = (pts: { x: number; y: number }[], w: number, closed: boolean) => {
+      g.lineWidth = w * k;
+      g.beginPath();
+      pts.forEach((p, i) => (i ? g.lineTo(...P(p.x, p.y)) : g.moveTo(...P(p.x, p.y))));
+      if (closed) g.closePath();
+      g.stroke();
+    };
+    line(world.road.pts, WORLD.pathW, false);
+    line(world.driftRoad.pts, WORLD.pathW, false);
+    g.fillStyle = '#545a66';
+    for (const p of world.pits) {
+      g.beginPath();
+      g.arc(...P(p.x, p.z), WORLD.pitR * k, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.strokeStyle = '#4b505c';
+    for (const tr of [world.track, world.drift]) line(tr.pts, tr.width, true);
+    // Start lines
     g.strokeStyle = '#ffffff';
-    g.lineWidth = 2.5 * k;
-    g.beginPath();
-    g.moveTo(...P(s0.x - s0.nx * 8, s0.z - s0.nz * 8));
-    g.lineTo(...P(s0.x + s0.nx * 8, s0.z + s0.nz * 8));
-    g.stroke();
+    for (const tr of [world.track, world.drift]) {
+      const s0 = tr.gate(0);
+      const h = tr.width / 2;
+      g.lineWidth = 2.5 * k;
+      g.beginPath();
+      g.moveTo(...P(s0.x - s0.nx * h, s0.z - s0.nz * h));
+      g.lineTo(...P(s0.x + s0.nx * h, s0.z + s0.nz * h));
+      g.stroke();
+    }
     // Ramps
     g.fillStyle = '#f08a24';
     for (const r of world.ramps) {
@@ -473,6 +491,16 @@ export class UI {
     g.fillText('🔧', gx, gz);
 
     const inside = (x: number, z: number) => x > 14 && x < S - 14 && z > 14 && z < S - 14;
+    // Only the nearest undiscovered project gets an arrow at the edge: the next stop, not a swarm.
+    let next: (typeof world.zones)[number] | null = null;
+    let nd = Infinity;
+    for (const zn of world.zones) {
+      const d = Math.hypot(zn.x - car.x, zn.z - car.z);
+      if (!discovered.has(zn.project.slug) && d < nd) {
+        nd = d;
+        next = zn;
+      }
+    }
     for (const zn of world.zones) {
       const found = discovered.has(zn.project.slug);
       const [px, pz] = P(zn.x, zn.z);
@@ -487,7 +515,7 @@ export class UI {
         g.fillStyle = '#141620';
         g.font = '700 12px "DM Sans", sans-serif';
         g.fillText(found ? '✓' : String(zn.index + 1), px, pz + 1);
-      } else if (!found && !zn.minor) {
+      } else if (zn === next) {
         // Edge arrow pointing to an undiscovered major project.
         const a = Math.atan2(pz - C, px - C);
         const r = C - 14;

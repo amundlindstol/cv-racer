@@ -14,7 +14,7 @@ import { Input } from './input';
 import { Multiplayer } from './net';
 import { setupMultiplayerPanel } from './mpui';
 import { RemoteCars } from './remote';
-import { Track } from './track';
+import { DRIFT_TRACK, Track } from './track';
 import { UI } from './ui';
 import { World, WORLD } from './world';
 import { signTexture, Zone } from './zones';
@@ -99,7 +99,8 @@ async function main() {
   ui.setProgress(1);
 
   const track = new Track();
-  const world = new World(projects, track);
+  const drift = new Track(DRIFT_TRACK);
+  const world = new World(projects, track, drift);
   scene.add(world.group);
 
   const skids = new SkidMarks();
@@ -120,6 +121,20 @@ async function main() {
       hit: (impact, tag) => {
         shake = Math.max(shake, Math.min(0.6, impact / 30));
         if (impact > 5) sound.crash(impact);
+        // A real crash (not a scrape) loses the combo in progress, and on a drift lap
+        // the points that combo added plus a small dent in what was already banked.
+        if (impact > 10 && (driftScore > 25 || lapDrift > 0)) {
+          // One penalty per crash: grinding along a wall doesn't keep chipping away.
+          if (drift.lapStart !== null && sim - lastCrash > 1.5) {
+            lastCrash = sim;
+            const lost = Math.round(comboLap + (lapDrift - comboLap) * 0.1);
+            lapDrift = Math.max(0, lapDrift - lost);
+            if (lost > 0) ui.toast(t('driftCrash', { n: lost }), 1600);
+          }
+          driftScore = 0;
+          driftHold = 0;
+          comboLap = 0;
+        }
         if (tag === 'police' && impact > 12) achievements.unlock('police');
       },
       knock: () => achievements.knock(),
@@ -146,11 +161,23 @@ async function main() {
   const garageZone = new Zone(null, WORLD.garage.x, WORLD.garage.z, '#ffd23f', t('garage'), '🔧', { radius: WORLD.garage.r, coin: false });
   scene.add(garageZone.group);
 
-  const trackSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(t('trackSign'), '🏁', '#ff5a5f'), depthTest: false }));
-  trackSign.scale.set(10, 3.125, 1);
-  trackSign.position.set(72, 6, -8);
-  trackSign.renderOrder = 10;
-  scene.add(trackSign);
+  // Signposts: a nudge north from the start, and arrows at the crossroads.
+  const signs: { sprite: THREE.Sprite; key: Parameters<typeof t>[0]; badge: string; color: string }[] = [];
+  const signpost = (key: Parameters<typeof t>[0], badge: string, color: string, x: number, y: number, z: number, k = 1, opacity = 1) => {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(t(key), badge, color), depthTest: false, transparent: true, opacity }));
+    sprite.scale.set(10 * k, 3.125 * k, 1);
+    sprite.position.set(x, y, z);
+    sprite.renderOrder = 10;
+    scene.add(sprite);
+    signs.push({ sprite, key, badge, color });
+  };
+  signpost('trackSign', '🏁', '#ff5a5f', 72, 6, -8);
+  signpost('northSign', '🚗', '#ffd23f', 0, 7, -27);
+  const { cross } = WORLD;
+  signpost('startSign', '🏠', '#7bd389', cross.x - 15, 6, cross.z - 9, 0.85);
+  signpost('trackSign', '🏁', '#ff5a5f', cross.x + 15, 6, cross.z - 9, 0.85);
+  signpost('driftSign', '💨', '#2f7bf6', cross.x + 13, 6, cross.z + 14, 0.85);
+  for (const p of world.pits) if (!p.project) signpost('emptySlot', '＋', '#8a8f9c', p.x, 4.5, p.z, 0.75, 0.75);
 
   const updateCounter = () => ui.setCounter(zones.filter((z) => discovered.has(z.spot!.project.slug)).length, zones.length);
   updateCounter();
@@ -163,10 +190,12 @@ async function main() {
       if (p) z.setProject(p);
     });
     garageZone.setLabel(t('garage'), '🔧');
-    const m = trackSign.material as THREE.SpriteMaterial;
-    m.map?.dispose();
-    m.map = signTexture(t('trackSign'), '🏁', '#ff5a5f');
-    m.needsUpdate = true;
+    for (const sg of signs) {
+      const m = sg.sprite.material as THREE.SpriteMaterial;
+      m.map?.dispose();
+      m.map = signTexture(t(sg.key), sg.badge, sg.color);
+      m.needsUpdate = true;
+    }
     updateCounter();
     if (ui.listOpen && !ui.detailSlug) ui.openList(discovered);
   });
@@ -352,6 +381,12 @@ async function main() {
     if (brandTaps >= 10) achievements.unlock('konami');
   });
   konami(() => playing && achievements.unlock('konami'));
+  // For the curious who open DevTools: a nudge towards the hacker car.
+  console.log(
+    "%c🕵️ Psst. The garage remembers your unlocks in localStorage['cv-drive:unlocks']. Wonder what a hacker would add?",
+    'color:#ff6b35;font-weight:bold',
+  );
+  window.setInterval(() => achievements.refresh(), 2000);
 
   if (isTouch) {
     document.body.classList.add('touch');
@@ -380,7 +415,8 @@ async function main() {
   });
 
   function resetCar() {
-    car.reset(track.distance(car.x, car.z) < 30 || track.lapStart !== null ? track.resetPose() : undefined);
+    if (drift.distance(car.x, car.z) < 30 || drift.lapStart !== null) car.reset(drift.resetPose());
+    else car.reset(track.distance(car.x, car.z) < 30 || track.lapStart !== null ? track.resetPose() : undefined);
   }
 
   // --- loop ---
@@ -391,6 +427,13 @@ async function main() {
   let sim = 0; // physics time, used for lap timing
   let driftScore = 0;
   let driftHold = 0;
+  /** Drift points gathered on the current drift track lap. */
+  let lapDrift = 0;
+  /** The part of lapDrift that the combo in progress has added (not yet banked). */
+  let comboLap = 0;
+  let lastCrash = -99;
+  const DRIFT_BEST_KEY = 'cv-drive:best-drift-score-v2';
+  const driftLaps = { last: null as number | null, best: Number(localStorage.getItem(DRIFT_BEST_KEY)) || null };
   let bestDrift = 0;
   let wasAir = false;
   let donutYaw = 0;
@@ -413,6 +456,46 @@ async function main() {
     }
   };
 
+  /**
+   * Drift track laps: the drift points times a pace factor, (par / time)², capped at 2.
+   * Par is the lap at ~15 m/s, so a slow, spinning lap scores little however much it slides.
+   */
+  const DRIFT_PAR = drift.length / 15;
+  const driftPace = (time: number) => Math.min(2, (DRIFT_PAR / time) ** 2);
+  const onDriftLap = (e: ReturnType<Track['update']>[number]) => {
+    switch (e.type) {
+      case 'lap': {
+        const pace = driftPace(e.time);
+        const m = pace.toFixed(2);
+        const score = Math.round(lapDrift * pace);
+        driftLaps.last = score;
+        if (driftLaps.best === null || score > driftLaps.best) {
+          driftLaps.best = score;
+          try {
+            localStorage.setItem(DRIFT_BEST_KEY, String(score));
+          } catch {
+            /* ignore */
+          }
+          ui.toast(t('newBestDriftScore', { n: score, m }), 3200);
+        } else ui.toast(t('driftLapScore', { n: score, t: formatTime(e.time), m }), 3000);
+        achievements.unlock('first-lap');
+        if (score > 6000) achievements.unlock('drift-score');
+        lapDrift = 0;
+        comboLap = 0;
+        break;
+      }
+      case 'start':
+        lapDrift = 0;
+        comboLap = 0;
+        break;
+      case 'invalid':
+        lapDrift = 0;
+        comboLap = 0;
+        ui.toast(t('missedCheckpoint'), 2600);
+        break;
+    }
+  };
+
   const tick = () => {
     requestAnimationFrame(tick);
     const dt = Math.min(clock.getDelta(), 0.1);
@@ -430,9 +513,18 @@ async function main() {
         car.update(STEP, input);
         world.updateProps(STEP);
         sim += STEP;
-        if (playing) track.update(car.x, car.z, car.vx, car.vz, sim, STEP).forEach(onLap);
+        if (playing) {
+          track.update(car.x, car.z, car.vx, car.vz, sim, STEP).forEach(onLap);
+          drift.update(car.x, car.z, car.vx, car.vz, sim, STEP).forEach(onDriftLap);
+        }
         // Back at the start plaza, or a lap past two minutes: drop the clock.
-        if (track.lapStart !== null && (sim - track.lapStart > LAP_LIMIT || Math.hypot(car.x, car.z) < WORLD.plazaR)) track.abortLap();
+        const home = Math.hypot(car.x, car.z) < WORLD.plazaR;
+        if (track.lapStart !== null && (sim - track.lapStart > LAP_LIMIT || home)) track.abortLap();
+        if (drift.lapStart !== null && (sim - drift.lapStart > LAP_LIMIT || home)) {
+          drift.abortLap();
+          lapDrift = 0;
+        comboLap = 0;
+        }
         acc -= STEP;
       }
 
@@ -448,7 +540,18 @@ async function main() {
       if (playing) {
         // Drift score
         if (drifting) {
-          driftScore += Math.abs(car.slip) * car.speed * dt * 0.6;
+          const pts = Math.abs(car.slip) * car.speed * dt * 0.6;
+          driftScore += pts;
+          if (drift.lapStart !== null) {
+            // Only sliding that makes headway along the track counts for the lap: no doughnuts.
+            const { i, d } = drift.nearest(car.x, car.z);
+            const tg = drift.tangents[i];
+            const ahead = (car.vx * tg.x + car.vz * tg.y) / Math.max(car.speed, 0.1);
+            if (d < drift.width / 2 + 3 && ahead > 0.35) {
+              lapDrift += pts;
+              comboLap += pts;
+            }
+          }
           driftHold = 0.6;
           if (driftScore > 2500) achievements.unlock('drift');
         } else if (driftHold > 0) {
@@ -459,6 +562,7 @@ async function main() {
               ui.toast(t('bestDrift', { n: Math.floor(bestDrift) }));
             }
             driftScore = 0;
+            comboLap = 0;
           }
         }
         ui.drift(driftScore > 25 ? driftScore : null);
@@ -482,8 +586,10 @@ async function main() {
         if (Math.hypot(car.x - WORLD.secret.x, car.z - WORLD.secret.z) < 7) achievements.unlock('secret');
 
         // Lap HUD
-        ui.lap(track, sim, track.distance(car.x, car.z) < 40 || track.lapStart !== null);
-        ui.wrongWay(track.wrongWay);
+        const onDrift = drift.lapStart !== null || drift.distance(car.x, car.z) < 40;
+        if (onDrift) ui.lap(drift, sim, true, { cur: lapDrift, ...driftLaps });
+        else ui.lap(track, sim, track.distance(car.x, car.z) < 40 || track.lapStart !== null);
+        ui.wrongWay(track.wrongWay || drift.wrongWay);
       }
 
       // --- zones ---
@@ -571,7 +677,7 @@ async function main() {
   };
   tick();
 
-  if (import.meta.env.DEV) Object.assign(window, { __game: { net, others, camera, car, track, world, achievements, garage, ui, tick, input, sound } });
+  if (import.meta.env.DEV) Object.assign(window, { __game: { net, others, camera, car, track, drift, world, achievements, garage, ui, tick, input, sound } });
 }
 
 main().catch((err) => {

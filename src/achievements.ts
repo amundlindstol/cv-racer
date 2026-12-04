@@ -24,6 +24,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'reader', car: 'car/delivery', name: { no: 'Leste faktisk CV-en', en: 'Actually read the CV' } },
   { id: 'secret', car: 'car/suv', name: { no: 'Utforsker', en: 'Off the beaten path' } },
   { id: 'konami', car: 'car/truck', name: { no: '↑↑↓↓←→←→BA', en: '↑↑↓↓←→←→BA' } },
+  { id: 'drift-score', car: 'car/truck-flat', name: { no: 'Såpeglatt', en: 'Slippery when wet' } },
+  // Never unlocked by the game: add "hacker" to localStorage['cv-drive:unlocks'] yourself.
+  { id: 'hacker', car: 'train/train-electric-bullet-a', name: { no: 'Hacker', en: 'Hacker' } },
 ];
 
 /** Every car in the garage, in display order. The sedan is free. */
@@ -49,8 +52,13 @@ function write(key: string, v: unknown) {
   }
 }
 
+/** A hand-edited value may be anything; keep only a list. */
+function toList(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : [];
+}
+
 export class Achievements {
-  unlocked = new Set<string>(read<string[]>(UNLOCK_KEY, []));
+  unlocked = new Set<string>(toList(read<unknown>(UNLOCK_KEY, [])).filter((x): x is string => typeof x === 'string'));
   propsKnocked = read<number>(PROPS_KEY, 0);
   onUnlock?: (a: Achievement) => void;
 
@@ -72,7 +80,22 @@ export class Achievements {
     return ACHIEVEMENTS.find((a) => a.car === car);
   }
 
+  /**
+   * Picks up unlocks written to localStorage by hand (DevTools), which is the only
+   * way to get the hacker car. Reports each new one through onUnlock.
+   */
+  refresh() {
+    for (const id of toList(read<unknown>(UNLOCK_KEY, []))) {
+      if (typeof id !== 'string' || this.unlocked.has(id)) continue;
+      const a = ACHIEVEMENTS.find((x) => x.id === id);
+      if (!a) continue;
+      this.unlocked.add(id);
+      this.onUnlock?.(a);
+    }
+  }
+
   unlock(id: string) {
+    this.refresh(); // don't overwrite a hand edit with a stale list
     if (this.unlocked.has(id)) return;
     const a = ACHIEVEMENTS.find((x) => x.id === id);
     if (!a) return;

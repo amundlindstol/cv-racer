@@ -1,20 +1,83 @@
 import * as THREE from 'three';
+import { PAINT, Path } from './path';
+
+export interface TrackConfig {
+  /** Control points of the closed centre line; the first one is the start/finish line. */
+  points: [number, number][];
+  width: number;
+  samples: number;
+  checkpoints: number;
+  /** localStorage key for the best lap. */
+  bestKey: string;
+  /** Colour of the curb blocks that alternate with white. */
+  curb: THREE.Color;
+  /** Turn needed for a curb (the tighter drift track sets a higher bar). */
+  curbTurn: number;
+}
 
 /**
- * The drift track east of the hub: a closed Catmull-Rom loop with ordered
- * checkpoints and lap timing. Edit `POINTS` to reshape it (keep corners
- * gentle — radius ≥ ~14 — so the 16 m ribbon doesn't fold over itself).
+ * The racing track east of the hub. Edit `points` to reshape it (keep corners
+ * gentle, radius ≥ ~14, so the 16 m ribbon doesn't fold over itself).
  */
-const POINTS: [number, number][] = [
-  [200, -30], [200, -70], [222, -108], [270, -118], [303, -100], [335, -112], [378, -108], [398, -70],
-  [378, -36], [340, -30], [318, 5], [345, 40], [388, 60], [392, 105], [345, 122], [290, 105],
-  [250, 120], [212, 108], [198, 70], [200, 20],
-];
-
-export const TRACK = {
+export const RACE_TRACK: TrackConfig = {
+  points: [
+    [200, -30], [200, -70], [222, -108], [270, -118], [303, -100], [335, -112], [378, -108], [398, -70],
+    [378, -36], [340, -30], [318, 5], [345, 40], [388, 60], [392, 105], [345, 122], [290, 105],
+    [250, 120], [212, 108], [198, 70], [200, 20],
+  ],
   width: 16,
   samples: 720,
   checkpoints: 8,
+  bestKey: 'cv-drive:best-lap',
+  curb: PAINT.red,
+  curbTurn: 0.12,
+};
+
+/** Straights and arcs, turtle style: heading 0 = +x, a right turn bends towards +z. */
+function turtle(x: number, z: number, cmds: (['S', number] | ['R' | 'L', number, number])[]) {
+  let h = 0;
+  const out: [number, number][] = [[x, z]];
+  for (const c of cmds) {
+    if (c[0] === 'S') {
+      const n = Math.max(1, Math.round(c[1] / 8));
+      for (let i = 0; i < n; i++) {
+        x += (Math.cos(h) * c[1]) / n;
+        z += (Math.sin(h) * c[1]) / n;
+        out.push([x, z]);
+      }
+    } else {
+      const s = c[0] === 'R' ? 1 : -1;
+      const a = (c[1] * Math.PI) / 180;
+      const r = c[2];
+      const n = Math.max(2, Math.round((a * r) / 6));
+      const cx = x - Math.sin(h) * r * s;
+      const cz = z + Math.cos(h) * r * s;
+      for (let i = 0; i < n; i++) {
+        h += (s * a) / n;
+        x = cx + Math.sin(h) * r * s;
+        z = cz - Math.cos(h) * r * s;
+        out.push([x, z]);
+      }
+    }
+  }
+  out.pop(); // back where it started: the loop closes itself
+  return out;
+}
+
+const driftLoop = turtle(190, 180, [
+  ['S', 50], ['R', 60, 16], ['L', 120, 12], ['R', 150, 14], ['S', 20], ['R', 90, 14], ['L', 180, 12],
+  ['S', 30], ['R', 180, 14], ['S', 126.8], ['R', 90, 14], ['S', 73], ['R', 90, 14],
+]);
+
+/** The drift track south of the racing track: short, tight and twisty. Starts on the top straight. */
+export const DRIFT_TRACK: TrackConfig = {
+  points: [...driftLoop.slice(5), ...driftLoop.slice(0, 5)],
+  width: 12,
+  samples: 400,
+  checkpoints: 6,
+  bestKey: 'cv-drive:best-drift-lap',
+  curb: PAINT.blue,
+  curbTurn: 0.2,
 };
 
 export type LapEvent =
@@ -23,13 +86,9 @@ export type LapEvent =
   | { type: 'invalid' }
   | { type: 'reverse-lap' };
 
-const BEST_KEY = 'cv-drive:best-lap';
-
-export class Track {
-  /** Evenly spaced centre-line samples. */
-  pts: THREE.Vector2[] = [];
-  tangents: THREE.Vector2[] = [];
-  length = 0;
+export class Track extends Path {
+  width: number;
+  checkpoints: number;
   /** Sample index of each checkpoint; 0 = start/finish. */
   cps: number[] = [];
 
@@ -44,62 +103,19 @@ export class Track {
   private sides: number[] = [];
   private wrongWayTime = 0;
 
-  constructor() {
-    const curve = new THREE.CatmullRomCurve3(POINTS.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
-    this.length = curve.getLength();
-    const n = TRACK.samples;
-    for (let i = 0; i < n; i++) {
-      const p = curve.getPointAt(i / n);
-      const t = curve.getTangentAt(i / n);
-      this.pts.push(new THREE.Vector2(p.x, p.z));
-      this.tangents.push(new THREE.Vector2(t.x, t.z).normalize());
-    }
-    for (let k = 0; k < TRACK.checkpoints; k++) this.cps.push(Math.round((k / TRACK.checkpoints) * n));
+  constructor(public cfg: TrackConfig = RACE_TRACK) {
+    super(cfg.points, true, cfg.samples);
+    this.width = cfg.width;
+    this.checkpoints = cfg.checkpoints;
+    const n = this.pts.length;
+    for (let k = 0; k < cfg.checkpoints; k++) this.cps.push(Math.round((k / cfg.checkpoints) * n));
     this.sides = this.cps.map(() => 0);
     try {
-      const b = Number(localStorage.getItem(BEST_KEY));
+      const b = Number(localStorage.getItem(cfg.bestKey));
       if (b > 0) this.best = b;
     } catch {
       /* ignore */
     }
-  }
-
-  /** Nearest sample index and distance to the centre line. */
-  nearest(x: number, z: number): { i: number; d: number } {
-    let best = 0;
-    let bd = Infinity;
-    // Coarse pass then refine — 720 samples is cheap enough to brute force at 1/8 stride.
-    for (let i = 0; i < this.pts.length; i += 8) {
-      const p = this.pts[i];
-      const d = (p.x - x) ** 2 + (p.y - z) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    }
-    const n = this.pts.length;
-    for (let j = -8; j <= 8; j++) {
-      const i = (best + j + n) % n;
-      const p = this.pts[i];
-      const d = (p.x - x) ** 2 + (p.y - z) ** 2;
-      if (d < bd) {
-        bd = d;
-        best = i;
-      }
-    }
-    return { i: best, d: Math.sqrt(bd) };
-  }
-
-  distance(x: number, z: number) {
-    return this.nearest(x, z).d;
-  }
-
-  /** Signed curvature-ish turn at sample i (positive = turning left/CCW seen from above). */
-  turn(i: number) {
-    const n = this.pts.length;
-    const a = this.tangents[(i - 6 + n) % n];
-    const b = this.tangents[(i + 6) % n];
-    return a.x * b.y - a.y * b.x;
   }
 
   /** Give up on the lap in progress: the clock stops and the next start line crossing begins a fresh one. */
@@ -123,7 +139,7 @@ export class Track {
    */
   update(x: number, z: number, vx: number, vz: number, time: number, dt: number): LapEvent[] {
     const out: LapEvent[] = [];
-    const halfW = TRACK.width / 2 + 3;
+    const halfW = this.width / 2 + 3;
     this.cps.forEach((idx, k) => {
       const p = this.pts[idx];
       const t = this.tangents[idx];
@@ -143,7 +159,7 @@ export class Track {
     const { i, d } = this.nearest(x, z);
     const t = this.tangents[i];
     const speed = Math.hypot(vx, vz);
-    const against = d < TRACK.width / 2 + 2 && speed > 8 && (vx * t.x + vz * t.y) / speed < -0.5;
+    const against = d < this.width / 2 + 2 && speed > 8 && (vx * t.x + vz * t.y) / speed < -0.5;
     this.wrongWayTime = against ? this.wrongWayTime + dt : 0;
     return out;
   }
@@ -157,13 +173,13 @@ export class Track {
     this.lastCp = k;
     if (k === 0) {
       if (this.lapStart !== null) {
-        if (this.next === TRACK.checkpoints && !this.missed) {
+        if (this.next === this.checkpoints && !this.missed) {
           const lap = time - this.lapStart;
           const record = this.best === null || lap < this.best;
           if (record) {
             this.best = lap;
             try {
-              localStorage.setItem(BEST_KEY, String(lap));
+              localStorage.setItem(this.cfg.bestKey, String(lap));
             } catch {
               /* ignore */
             }
@@ -188,7 +204,7 @@ export class Track {
     // A reverse lap: cross start backwards, then 7, 6, … 1, then start again.
     if (k === 0) {
       if (this.rev === 0) out.push({ type: 'reverse-lap' });
-      this.rev = TRACK.checkpoints - 1;
+      this.rev = this.checkpoints - 1;
       // Driving backwards over the line voids the forward lap.
       this.lapStart = null;
       return;
@@ -205,55 +221,19 @@ export class Track {
 
   build(group: THREE.Group, addTyre: (x: number, z: number) => void) {
     const n = this.pts.length;
-    const W = TRACK.width / 2;
-    const ribbon = (inner: number, outer: number, y: number, color: (i: number) => THREE.Color | null) => {
-      // Each segment gets its own four corners, so a block's colour is solid
-      // instead of fading into its neighbour's (that read as a blur).
-      const pos: number[] = [];
-      const col: number[] = [];
-      const idx: number[] = [];
-      const edge = (i: number) => {
-        const p = this.pts[i % n];
-        const t = this.tangents[i % n];
-        const nx = -t.y;
-        const nz = t.x;
-        return [p.x + nx * inner, y, p.y + nz * inner, p.x + nx * outer, y, p.y + nz * outer];
-      };
-      for (let i = 0; i < n; i++) {
-        const c = color(i);
-        if (!c) continue;
-        const a = pos.length / 3;
-        pos.push(...edge(i), ...edge(i + 1));
-        for (let v = 0; v < 4; v++) col.push(c.r, c.g, c.b);
-        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      // Normals may face down depending on winding; ground is flat so force up.
-      const nrm = g.getAttribute('normal');
-      for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }));
-      m.receiveShadow = true;
-      group.add(m);
-    };
-
-    const asphalt = new THREE.Color('#4b505c');
-    const white = new THREE.Color('#f1ede2');
-    const red = new THREE.Color('#e0463c');
-    ribbon(-W, W, 0.03, () => asphalt);
+    const W = this.width / 2;
+    const ribbon = this.ribbon.bind(this, group);
+    ribbon(-W, W, 0.03, () => PAINT.asphalt);
     // White edge lines
-    ribbon(-W, -W + 0.35, 0.04, () => white);
-    ribbon(W - 0.35, W, 0.04, () => white);
-    // Curbs on the inside of corners, red/white blocks.
+    ribbon(-W, -W + 0.35, 0.04, () => PAINT.white);
+    ribbon(W - 0.35, W, 0.04, () => PAINT.white);
+    // Curbs on the inside of corners, coloured/white blocks.
     for (const sgn of [-1, 1]) {
       ribbon(sgn * W, sgn * (W + 1.4), 0.035, (i) => {
         const turn = this.turn(i);
         // Inside of a left turn is the left side (+normal side = sgn 1 here).
-        if (Math.abs(turn) < 0.12 || Math.sign(turn) !== sgn) return null;
-        return Math.floor(i / 2) % 2 ? red : white;
+        if (Math.abs(turn) < this.cfg.curbTurn || Math.sign(turn) !== sgn) return null;
+        return Math.floor(i / 2) % 2 ? this.cfg.curb : PAINT.white;
       });
     }
     // Start / finish checker line
@@ -270,7 +250,7 @@ export class Track {
     const ctex = new THREE.CanvasTexture(checker);
     ctex.colorSpace = THREE.SRGBColorSpace;
     ctex.magFilter = THREE.NearestFilter; // hard square edges up close
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(TRACK.width, 2), new THREE.MeshStandardMaterial({ map: ctex, roughness: 0.9 }));
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(this.width, 2), new THREE.MeshStandardMaterial({ map: ctex, roughness: 0.9 }));
     line.rotation.order = 'YXZ';
     line.rotation.y = Math.atan2(st.x, st.y);
     line.rotation.x = -Math.PI / 2;
@@ -281,7 +261,7 @@ export class Track {
     let lastTyre = -99;
     for (let i = 0; i < n; i++) {
       const turn = this.turn(i);
-      if (Math.abs(turn) < 0.16) continue;
+      if (Math.abs(turn) < this.cfg.curbTurn + 0.04) continue;
       if (i - lastTyre < 2) continue;
       lastTyre = i;
       const t = this.tangents[i];

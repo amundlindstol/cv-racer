@@ -766,6 +766,13 @@ body.touch #hint {
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+#lap .lap-row.lap-pts {
+  display: none;
+}
+#lap.drift-mode .lap-row.lap-pts {
+  display: flex;
+  color: #8fb8ff;
+}
 #lap .lap-row {
   display: flex;
   justify-content: space-between;

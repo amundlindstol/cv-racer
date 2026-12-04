@@ -1,7 +1,72 @@
 import * as THREE from 'three';
 import { model } from './assets';
 import type { Project } from './data/projects';
+import { formatDuration } from './i18n';
 import { WORLD, type ZoneSpot } from './world';
+
+const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
+const GOLD = '#f5b301';
+
+/** Fit `text` into `max` px, shrinking the font down to `min` and then cutting it short. */
+function fitText(g: CanvasRenderingContext2D, text: string, weight: number, size: number, min: number, max: number) {
+  g.font = `${weight} ${size}px ${FONT}`;
+  while (g.measureText(text).width > max && size > min) {
+    size -= 2;
+    g.font = `${weight} ${size}px ${FONT}`;
+  }
+  while (g.measureText(text).width > max && text.length > 4) text = text.slice(0, -2) + '…';
+  return text;
+}
+
+/**
+ * The label over a pit stop: start year in the coloured badge, the project
+ * name, and how long it ran underneath. Featured projects get a gold frame
+ * and a star.
+ */
+export function pitTexture(p: Project) {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 176;
+  const g = c.getContext('2d')!;
+  const r = 28;
+  const bg = 'rgba(20,22,30,0.9)';
+  g.fillStyle = bg;
+  g.beginPath();
+  g.roundRect(6, 6, 500, 136, r);
+  g.fill();
+  g.fillStyle = p.color;
+  g.beginPath();
+  g.roundRect(6, 6, 118, 136, [r, 0, 0, r]);
+  g.fill();
+  if (p.featured) {
+    g.strokeStyle = GOLD;
+    g.lineWidth = 8;
+    g.beginPath();
+    g.roundRect(6, 6, 500, 136, r);
+    g.stroke();
+  }
+  g.fillStyle = p.featured ? GOLD : bg;
+  g.beginPath();
+  g.moveTo(232, 140);
+  g.lineTo(280, 140);
+  g.lineTo(256, 168);
+  g.fill();
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.fillStyle = '#141620';
+  g.font = `800 40px ${FONT}`;
+  g.fillText(p.from.slice(0, 4), 65, 76);
+  g.textAlign = 'left';
+  const title = (p.featured ? '★ ' : '') + p.title;
+  g.fillStyle = p.featured ? GOLD : '#ffffff';
+  g.fillText(fitText(g, title, 700, 42, 22, 352), 142, 56);
+  g.fillStyle = '#c9ccd6';
+  g.fillText(fitText(g, formatDuration(p.from, p.to), 600, 28, 18, 352), 142, 104);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
 
 /** A floating label: coloured badge on the left, text on the right. */
 export function signTexture(label: string, badge: string, color: string) {
@@ -114,13 +179,21 @@ export class Zone {
   }
 
   static forProject(spot: ZoneSpot) {
-    return new Zone(spot, spot.x, spot.z, spot.project.color, spot.project.title, String(spot.index + 1).padStart(2, '0'), { minor: spot.minor });
+    const z = new Zone(spot, spot.x, spot.z, spot.project.color, spot.project.title, '', { minor: spot.minor });
+    z.setProject(spot.project);
+    const k = spot.project.featured ? 1.25 : 1;
+    z.sign.scale.set(10 * k, 10 * k * (176 / 512), 1);
+    if (spot.project.featured) z.signY += 0.6;
+    return z;
   }
 
-  /** Re-label after a language change. */
+  /** (Re-)label with the pit stop sign, e.g. after a language change. */
   setProject(p: Project) {
     if (this.spot) this.spot.project = p;
-    this.setLabel(p.title, String((this.spot?.index ?? 0) + 1).padStart(2, '0'));
+    const mat = this.sign.material as THREE.SpriteMaterial;
+    mat.map?.dispose();
+    mat.map = pitTexture(p);
+    mat.needsUpdate = true;
   }
 
   setLabel(label: string, badge: string) {

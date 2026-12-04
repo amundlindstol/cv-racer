@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { instanced, model, type ModelKey, type Placement } from "./assets";
 import type { Project } from "./data/projects";
-import { Track, TRACK } from "./track";
+import { buildRoad, Path } from "./path";
+import { Track } from "./track";
 
 /* ------------------------------------------------------------------ */
 /* Layout                                                              */
@@ -22,8 +23,8 @@ export const WORLD = {
   /** Hard world edge. */
   minX: -200,
   maxX: 440,
-  minZ: -200,
-  maxZ: 200,
+  minZ: -350,
+  maxZ: 320,
   /** Where the access road leaves the ring towards the track. */
   roadEndX: 194,
   garage: { x: 9.5, z: -35.5, r: 3.4 },
@@ -31,21 +32,47 @@ export const WORLD = {
   secret: { x: -180, z: 180 },
   /** Big jump in the track infield. */
   megaRamp: { x: 255, z: -82 },
+  /** Where the project road meets the access road and the drift track road leaves it. */
+  cross: { x: 165, z: 0 },
+  /** The project road: narrower than the hub roads, made for taking it slow. */
+  pathW: 10,
+  /** Pit stop pads: centre this far from the project road's centre line. */
+  pitOffset: 14.5,
+  pitR: 9.5,
+  /** Empty pit stops after the newest project, for the next ones. */
+  emptyPits: 4,
 };
 
-/** Forest clearings for 'minor' projects, in fill order. */
-const CLEARINGS: [number, number][] = [
-  [-160, -40],
-  [40, 170],
-  [285, 62],
-  [-90, -168],
-  [140, -170],
+/**
+ * The project road: north from the ring, a wander through the woods and down
+ * to the crossroads by the racing track. Projects sit in pit stops beside it.
+ */
+const PROJECT_ROAD: [number, number][] = [
+  [0, -60], [0, -120], [0, -165], [-20, -205], [-55, -230], [-65, -268], [-40, -300], [5, -312],
+  [50, -300], [75, -262], [105, -232], [145, -245], [175, -285], [215, -300], [250, -275], [258, -232],
+  [235, -195], [195, -175], [168, -145], [160, -100], [162, -50], [165, 0],
 ];
+
+/** From the crossroads south to the drift track's start straight. */
+const DRIFT_ROAD: [number, number][] = [
+  [165, 0], [165, 40], [164, 90], [168, 130], [180, 158], [198, 172], [214, 180],
+];
+
+/** A pit stop beside the project road. Empty ones wait for future projects. */
+export interface Pit {
+  x: number;
+  z: number;
+  /** Direction from the pad towards the road. */
+  fx: number;
+  fz: number;
+  project?: Project;
+}
 
 export interface ZoneSpot {
   x: number;
   z: number;
   project: Project;
+  /** Order along the project road (oldest project first). */
   index: number;
   minor: boolean;
 }
@@ -64,6 +91,8 @@ export interface Ramp {
   angle: number; // direction of travel: (sin a, cos a)
   width: number;
   profile: [number, number][];
+  /** Bumps on the project road: no cones beside them. */
+  small?: boolean;
 }
 
 export interface CircleCollider {
@@ -212,17 +241,25 @@ export class World {
   trees: [number, number][] = [];
   spawn = { x: 0, z: -12, heading: Math.PI };
   track: Track;
+  drift: Track;
+  /** The project road and the road from the crossroads to the drift track. */
+  road = new Path(PROJECT_ROAD, false);
+  driftRoad = new Path(DRIFT_ROAD, false);
+  pits: Pit[] = [];
   private rand = rng(7);
   private grid = new Map<number, Collider[]>();
   private static EMPTY: Collider[] = [];
 
-  constructor(projects: Project[], track: Track) {
+  constructor(projects: Project[], track: Track, drift: Track) {
     this.track = track;
+    this.drift = drift;
     this.layout(projects);
     this.buildGround();
     this.buildRamps();
     this.buildDecor();
-    this.buildTrack();
+    this.buildPits();
+    this.buildTrack(track, false);
+    this.buildTrack(drift, true);
     this.buildForest();
     this.buildClutter();
     this.buildGrid();
@@ -232,9 +269,6 @@ export class World {
 
   private layout(projects: Project[]) {
     const { ringR, plazaR } = WORLD;
-    const majors = projects.filter((p) => p.size !== "minor");
-    const minors = projects.filter((p) => p.size === "minor");
-
     // Free arcs on the ring, as [start, length] in radians, going clockwise on screen (increasing angle).
     const arcs: [number, number][] = [];
     const sorted = [...EXCLUDE].sort((a, b) => a[0] - b[0]);
@@ -255,46 +289,16 @@ export class World {
       }
       return arcs[0][0];
     };
-    const n = majors.length;
-    const step = total / Math.max(1, n);
-    majors.forEach((project, i) => {
-      const a = at((i + 0.5) * step);
-      const inner = i % 2 === 1;
-      const r = inner ? ringR - 20 : ringR + 22;
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      this.zones.push({
-        x,
-        z,
-        project,
-        index: this.zones.length,
-        minor: false,
-      });
-      if (inner) {
-        this.spokes.push({
-          ax: Math.cos(a) * (plazaR - 2),
-          az: Math.sin(a) * (plazaR - 2),
-          bx: Math.cos(a) * ringR,
-          bz: Math.sin(a) * ringR,
-        });
-      } else {
-        this.spokes.push({
-          ax: Math.cos(a) * ringR,
-          az: Math.sin(a) * ringR,
-          bx: x,
-          bz: z,
-        });
-      }
-    });
-    minors.forEach((project, i) => {
-      const [x, z] = CLEARINGS[i % CLEARINGS.length];
-      this.zones.push({ x, z, project, index: this.zones.length, minor: true });
-    });
-    // Start straight from the plaza up to the ring, and the access road out to the drift track.
+    const n = 8;
+    const step = total / n;
+
+    this.layoutPits(projects);
+
+    // Start straight from the plaza up to the ring, and the access road out to the racing track.
     this.spokes.push({ ax: 0, az: -plazaR + 2, bx: 0, bz: -ringR });
     this.spokes.push({ ax: ringR, az: 0, bx: WORLD.roadEndX, bz: 0 });
 
-    // Ramps on the ring road, between zones, facing counter‑clockwise.
+    // Ramps on the ring road, facing counter‑clockwise.
     const types = ["kicker", "table", "gap"] as const;
     for (let i = 0; i < n; i++) {
       const phi = at((i + 1) * step);
@@ -348,6 +352,7 @@ export class World {
         [8, 2.4],
       ],
     });
+    this.layoutBumps();
     // The mega ramp in the track infield. Heading +z.
     const mr = WORLD.megaRamp;
     this.ramps.push({
@@ -360,6 +365,95 @@ export class World {
         [16, 5.2],
       ],
     });
+  }
+
+  /**
+   * Pit stops along the project road, oldest project first, then a few empty
+   * ones. They alternate sides; a pad that would sit on another stretch of
+   * road, a track or another pad moves to the other side or a bit further on.
+   */
+  private layoutPits(projects: Project[]) {
+    const { pitOffset, pitR } = WORLD;
+    const road = this.road;
+    const list: (Project | undefined)[] = [
+      ...[...projects].sort((a, b) => a.from.localeCompare(b.from)),
+      ...Array.from({ length: WORLD.emptyPits }, () => undefined),
+    ];
+    const s0 = 115;
+    const s1 = road.length - 110;
+    const gap = (s1 - s0) / Math.max(1, list.length - 1);
+    const ok = (x: number, z: number, gx: number, gz: number) =>
+      road.distance(x, z) > pitOffset - 0.6 &&
+      road.distance(gx, gz) > pitOffset + pitR &&
+      this.track.distance(x, z) > this.track.width / 2 + pitR + 8 &&
+      this.track.distance(gx, gz) > this.track.width / 2 + 8 &&
+      Math.hypot(x, z) > WORLD.forestR &&
+      this.pits.every((p) => Math.hypot(p.x - x, p.z - z) > pitR * 2 + 4);
+    let side = 1;
+    list.forEach((project, i) => {
+      for (let tries = 0; tries < 24; tries++) {
+        const sgn = tries % 2 ? -side : side;
+        const p = road.at(s0 + i * gap + Math.floor(tries / 2) * 4);
+        const x = p.x + p.nx * sgn * pitOffset;
+        const z = p.z + p.nz * sgn * pitOffset;
+        const gx = p.x + p.nx * sgn * (pitOffset + pitR + 3);
+        const gz = p.z + p.nz * sgn * (pitOffset + pitR + 3);
+        if (!ok(x, z, gx, gz) && tries < 23) continue;
+        this.pits.push({ x, z, fx: -p.nx * sgn, fz: -p.nz * sgn, project });
+        side = -sgn;
+        break;
+      }
+    });
+    this.pits.forEach((p, index) => {
+      if (p.project) this.zones.push({ x: p.x, z: p.z, project: p.project, index, minor: false });
+    });
+  }
+
+  /**
+   * Humps, tables and whoops between the pit stops: easy at a cruise, a
+   * handful at full speed. They're symmetric, so the road drives both ways.
+   */
+  private layoutBumps() {
+    const road = this.road;
+    const kinds: [number, number][][] = [
+      [[0, 0], [3, 0.7], [6, 0]],
+      [[0, 0], [4, 0.8], [8, 0.8], [12, 0]],
+      [[0, 0], [2.5, 0.45], [5, 0], [7.5, 0.45], [10, 0], [12.5, 0.45], [15, 0]],
+    ];
+    const at = (s: number) => road.nearest(this.pits[s].x, this.pits[s].z).i * road.spacing;
+    // The straight out of the hub, then the gaps between pit stops.
+    const gaps: [number, number][] = [[20, at(0) - 20]];
+    for (let i = 0; i + 1 < this.pits.length; i++) gaps.push([at(i) + 13, at(i + 1) - 13]);
+    // The straightest stretch in [a, b] that fits `len`, or -1 if none turns less than `max`.
+    const straightest = (a: number, b: number, len: number, max: number) => {
+      let best = -1;
+      let bt = max;
+      for (let u = a; u + len <= b; u += 2) {
+        const t = Math.max(...[0, len / 2, len].map((d) => Math.abs(road.turn(road.at(u + d).i))));
+        if (t < bt) {
+          bt = t;
+          best = u;
+        }
+      }
+      return best;
+    };
+    let k = 0;
+    let last = -Infinity;
+    for (const [a, b] of gaps) {
+      if (a - last < 70) continue;
+      // Long ones need a straight; the short hump also fits a gentle bend.
+      let profile = kinds[k % kinds.length];
+      let u = straightest(a, b, profile[profile.length - 1][0], 0.25);
+      if (u < 0) {
+        profile = kinds[0];
+        u = straightest(a, b, 6, 0.45);
+      }
+      if (u < 0) continue;
+      const p = road.at(u);
+      this.ramps.push({ x: p.x, z: p.z, angle: p.heading, width: WORLD.pathW - 2, profile, small: true });
+      last = u;
+      if (profile !== kinds[0] || k % kinds.length === 0) k++;
+    }
   }
 
   /* ---------- height & collisions ---------- */
@@ -391,6 +485,7 @@ export class World {
   roadDistance(x: number, z: number) {
     let d = Math.abs(Math.hypot(x, z) - WORLD.ringR);
     for (const s of this.spokes) d = Math.min(d, distToSegment(x, z, s));
+    d = Math.min(d, this.road.distance(x, z), this.driftRoad.distance(x, z));
     return d;
   }
 
@@ -399,9 +494,12 @@ export class World {
     if (x * x + z * z < 150 * 150) return "road";
     if (x > 140 && x < WORLD.roadEndX + 4 && Math.abs(z) < WORLD.roadW / 2 + 1)
       return "road";
-    if (this.track.distance(x, z) < TRACK.width / 2 + 1.5) return "road";
-    for (const zn of this.zones)
-      if (zn.minor && Math.hypot(x - zn.x, z - zn.z) < 11) return "road";
+    if (this.track.distance(x, z) < this.track.width / 2 + 1.5) return "road";
+    if (this.drift.distance(x, z) < this.drift.width / 2 + 1.5) return "road";
+    if (this.road.distance(x, z) < WORLD.pathW / 2 + 1) return "road";
+    if (this.driftRoad.distance(x, z) < WORLD.pathW / 2 + 1) return "road";
+    for (const p of this.pits)
+      if (Math.hypot(x - p.x, z - p.z) < WORLD.pitR + 0.5) return "road";
     return "grass";
   }
 
@@ -449,8 +547,8 @@ export class World {
     const d = Math.hypot(x, z);
     if (d < WORLD.plazaR + 3 + r) return false;
     if (this.roadDistance(x, z) < roadClear + r) return false;
-    for (const zn of this.zones)
-      if (Math.hypot(x - zn.x, z - zn.z) < 12 + r) return false;
+    for (const p of this.pits)
+      if (Math.hypot(x - p.x, z - p.z) < 12 + r) return false;
     if (Math.hypot(x - WORLD.garage.x, z - WORLD.garage.z) < 6 + r)
       return false;
     for (const rp of this.ramps) {
@@ -518,7 +616,7 @@ export class World {
     flat(stripes, "#3c7832", { opacity: 0.045, blending: THREE.CustomBlending });
 
     // The ring road and its spokes. The access road is cut where the hub ends:
-    // a plain asphalt strip takes it on to the drift track.
+    // a plain asphalt strip takes it on to the racing track.
     const spokes = this.spokes.map((s) => ({ ...s, bx: Math.min(s.bx, half), cut: s.bx > half }));
     const solid = (w: number) => [
       ring(0, 0, ringR - w / 2, ringR + w / 2, 256),
@@ -566,12 +664,7 @@ export class World {
     // Garage apron
     const { garage } = WORLD;
     flat([rect(garage.x - 4, garage.z - 8, garage.x + 5, garage.z + 8)], "#545a66");
-    // Plazas under the big projects (the small ones get sand pads below).
-    const majors = this.zones.filter((zn) => !zn.minor);
-    flat(majors.map((zn) => disc(zn.x, zn.z, 10)), "#e9dcc0");
-    flat(majors.map((zn) => disc(zn.x, zn.z, 8.5)), "#d6c6a3");
-
-    // Access road outside the hub texture, plus dirt pads under the far zones.
+    // Access road outside the hub.
     const asphalt = new THREE.MeshStandardMaterial({
       color: "#4b505c",
       roughness: 0.95,
@@ -585,15 +678,30 @@ export class World {
     road.position.set((roadStart + WORLD.roadEndX + 4) / 2, 0.02, 0);
     road.receiveShadow = true;
     this.group.add(road);
-    const sand = new THREE.MeshStandardMaterial({
-      color: "#d9c9a5",
-      roughness: 1,
-    });
-    for (const zn of this.zones) {
-      if (!zn.minor) continue;
-      const pad = new THREE.Mesh(new THREE.CircleGeometry(10, 40), sand);
+
+    // The project road and the drift track road, and a round patch where they cross the access road.
+    buildRoad(this.road, this.group, WORLD.pathW);
+    buildRoad(this.driftRoad, this.group, WORLD.pathW, 8, (x, z) => this.drift.distance(x, z) > this.drift.width / 2 + WORLD.pathW / 2 + 1);
+    const { cross } = WORLD;
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(8, 40), asphalt);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(cross.x, 0.025, cross.z);
+    patch.receiveShadow = true;
+    this.group.add(patch);
+
+    // Pit stop pads: grey with a white rim, gold for featured projects.
+    for (const p of this.pits) {
+      const rim = new THREE.Mesh(
+        new THREE.CircleGeometry(WORLD.pitR, 48),
+        new THREE.MeshStandardMaterial({ color: p.project?.featured ? "#f5b301" : "#f1ede2", roughness: 1 }),
+      );
+      rim.rotation.x = -Math.PI / 2;
+      rim.position.set(p.x, 0.015, p.z);
+      rim.receiveShadow = true;
+      this.group.add(rim);
+      const pad = new THREE.Mesh(new THREE.CircleGeometry(WORLD.pitR - 0.6, 48), asphalt);
       pad.rotation.x = -Math.PI / 2;
-      pad.position.set(zn.x, 0.015, zn.z);
+      pad.position.set(p.x, 0.02, p.z);
       pad.receiveShadow = true;
       this.group.add(pad);
     }
@@ -782,39 +890,6 @@ export class World {
       "police",
     );
 
-    // Each major zone gets a parked car and a tent.
-    const parked: ModelKey[] = [
-      "car/taxi",
-      "car/van",
-      "car/ambulance",
-      "car/firetruck",
-      "car/suv",
-      "car/delivery",
-      "car/garbage-truck",
-      "car/tractor",
-      "car/sedan",
-    ];
-    this.zones.forEach((zn, i) => {
-      if (zn.minor) return;
-      const a = Math.atan2(zn.z, zn.x) + 0.9;
-      const px = zn.x + Math.cos(a) * 11.5;
-      const pz = zn.z + Math.sin(a) * 11.5;
-      if (this.isFree(px, pz, 2, WORLD.roadW / 2 + 2))
-        this.solid(parked[i % parked.length], px, pz, { size: 3.2 }, "box");
-      const b = a - 1.8;
-      const bx = zn.x + Math.cos(b) * 12;
-      const bz = zn.z + Math.sin(b) * 12;
-      if (this.isFree(bx, bz, 2, WORLD.roadW / 2 + 2)) {
-        this.solid(
-          "racing/tent",
-          bx,
-          bz,
-          { size: 5, rot: -b + Math.PI / 2 },
-          "box",
-        );
-      }
-    });
-
     // Billboards and tents around the ring
     for (let i = 0; i < 10; i++) {
       const a = this.rand() * Math.PI * 2;
@@ -872,10 +947,31 @@ export class World {
     this.solid("racing/flagGreen", s.x - 4, s.z - 2, { size: 2, rot: -0.3 });
   }
 
-  private buildTrack() {
-    const tr = this.track;
+  /** A garage behind each pit stop, facing the road; empty stops get a shut one. */
+  private buildPits() {
+    const parked: ModelKey[] = ["car/taxi", "car/van", "car/suv", "car/delivery", "car/sedan", "car/tractor"];
+    this.pits.forEach((p, i) => {
+      const rot = Math.atan2(p.fx, p.fz);
+      const back = WORLD.pitR + 3.5;
+      const gx = p.x - p.fx * back;
+      const gz = p.z - p.fz * back;
+      this.solid(p.project ? "racing/pitsGarage" : "racing/pitsGarageClosed", gx, gz, { size: 8, rot }, "box");
+      // Side-by-side along the road: a light post on one side, a car or tent on the other.
+      const sx = -p.fz;
+      const sz = p.fx;
+      this.solid("racing/lightColored", gx + sx * 7, gz + sz * 7, { height: 5, rot });
+      if (!p.project) return;
+      if (i % 2) this.solid(parked[i % parked.length], gx - sx * 7.5, gz - sz * 7.5, { size: 3.2, rot: rot + Math.PI / 2 }, "box");
+      else this.solid("racing/tentRoof", gx - sx * 7.5, gz - sz * 7.5, { size: 4.5, rot }, "box");
+    });
+  }
+
+  private buildTrack(tr: Track, drift: boolean) {
+    const W = tr.width;
     const tyres: Placement[] = [];
     tr.build(this.group, (x, z) => {
+      // Keep the way in open: no tyre walls across a road that joins the track.
+      if (this.roadDistance(x, z) < WORLD.pathW / 2 + 3) return;
       tyres.push({ x, z, rot: this.rand() * 6, height: 0.9 });
       this.colliders.push({ kind: "circle", x, z, r: 0.9, h: 0.9 });
     });
@@ -883,37 +979,49 @@ export class World {
 
     // Start / finish gantry
     const g = tr.gate(0);
-    const lights = tr.gate(0);
-    const startFinishGate = this.place("racing/overheadLights", g.x, g.z, {
-      size: TRACK.width + 2,
-      rot: lights.heading + Math.PI,
+    const startFinishGate = this.place(drift ? "racing/overheadRound" : "racing/overheadLights", g.x, g.z, {
+      size: W + 2,
+      rot: g.heading + Math.PI,
     });
     startFinishGate.position.y = 0.01;
     for (const s of [-1, 1]) {
       this.colliders.push({
         kind: "circle",
-        x: g.x + g.nx * s * (TRACK.width / 2 + 1.2),
-        z: g.z + g.nz * s * (TRACK.width / 2 + 1.2),
+        x: g.x + g.nx * s * (W / 2 + 1.2),
+        z: g.z + g.nz * s * (W / 2 + 1.2),
         r: 0.7,
         h: 8,
       });
     }
-    // Grandstands along the west straight (outside = -x side).
-    for (let i = 0; i < 3; i++)
-      this.solid(
-        "racing/grandStandCovered",
-        181,
-        -48 - i * 8,
-        { size: 7.5, rot: Math.PI / 2 },
-        "box",
-      );
+    if (drift) {
+      // A radar for the judges and a billboard outside the top straight (north side); no stands, they clipped the track.
+      // Spots along the north side, skipping any that would block the access road or the gantry.
+      const spots: number[] = [];
+      for (let x = 170; x < 300 && spots.length < 5; x += 12) {
+        if (this.driftRoad.distance(x, 164) < WORLD.pathW / 2 + 8) continue;
+        if (tr.distance(x, 164) < W / 2 + 6 || Math.abs(x - g.x) < 8) continue;
+        spots.push(x);
+      }
+      if (spots[3] !== undefined) this.solid("racing/radarEquipment", spots[3], 167, { height: 3, rot: 0.3 });
+      if (spots[4] !== undefined) this.solid("racing/billboardLow", spots[4], 169, { size: 6, rot: 0 }, "box");
+    } else {
+      // Grandstands along the west straight (outside = -x side).
+      for (let i = 0; i < 3; i++)
+        this.solid(
+          "racing/grandStandCovered",
+          181,
+          -48 - i * 8,
+          { size: 7.5, rot: Math.PI / 2 },
+          "box",
+        );
+    }
     // Flags at each checkpoint so the route reads.
-    for (let k = 1; k < TRACK.checkpoints; k++) {
+    for (let k = 1; k < tr.checkpoints; k++) {
       const c = tr.gate(k);
       for (const s of [-1, 1]) {
-        const x = c.x + c.nx * s * (TRACK.width / 2 + 2.5);
-        const z = c.z + c.nz * s * (TRACK.width / 2 + 2.5);
-        if (tr.distance(x, z) < TRACK.width / 2 + 1.5) continue;
+        const x = c.x + c.nx * s * (W / 2 + 2.5);
+        const z = c.z + c.nz * s * (W / 2 + 2.5);
+        if (tr.distance(x, z) < W / 2 + 1.5) continue;
         this.solid(s < 0 ? "racing/flagRed" : "racing/flagGreen", x, z, {
           size: 1.6,
           rot: c.heading,
@@ -932,10 +1040,9 @@ export class World {
     ];
     const buckets = new Map<ModelKey, Placement[]>();
     const keep: [number, number, number][] = [
-      ...this.zones
-        .filter((z) => z.minor)
-        .map((z) => [z.x, z.z, 16] as [number, number, number]),
+      ...this.pits.map((p) => [p.x - p.fx * 5, p.z - p.fz * 5, 21] as [number, number, number]),
       [WORLD.secret.x, WORLD.secret.z, 12],
+      [WORLD.cross.x, WORLD.cross.z, 16],
     ];
     const mr = WORLD.megaRamp;
     const { minX, maxX, minZ, maxZ } = WORLD;
@@ -956,7 +1063,11 @@ export class World {
           continue;
         // A narrow trail towards the secret clearing, to reward the curious.
         const td = this.track.distance(px, pz);
-        if (td < TRACK.width / 2 + 12) continue;
+        if (td < this.track.width / 2 + 12) continue;
+        if (this.road.distance(px, pz) < WORLD.pathW / 2 + 7) continue;
+        if (this.driftRoad.distance(px, pz) < WORLD.pathW / 2 + 7) continue;
+        if (this.drift.distance(px, pz) < this.drift.width / 2 + 10) continue;
+        if (pz > 150 && pz < 300 && px > 170 && px < 340 && this.insideTrack(px, pz, this.drift)) continue;
         // The track infield stays mostly open.
         const outside = px < minX || px > maxX || pz < minZ || pz > maxZ;
         const infield =
@@ -980,8 +1091,8 @@ export class World {
   }
 
   /** Point-in-polygon against the track centre line. */
-  insideTrack(x: number, z: number) {
-    const pts = this.track.pts;
+  insideTrack(x: number, z: number, track = this.track) {
+    const pts = track.pts;
     let inside = false;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
       const a = pts[i];
@@ -1023,6 +1134,7 @@ export class World {
     }
     // Cones lining ramps and tyre stacks near zones
     for (const r of this.ramps) {
+      if (r.small) continue;
       const s = Math.sin(r.angle);
       const c = Math.cos(r.angle);
       for (const side of [-1, 1]) {
@@ -1033,21 +1145,6 @@ export class World {
           r.z - c * 2 - s * w,
           { height: 0.9 },
           0.3,
-        );
-      }
-    }
-    for (const zn of this.zones) {
-      for (let i = 0; i < (zn.minor ? 3 : 5); i++) {
-        const a = this.rand() * Math.PI * 2;
-        const x = zn.x + Math.cos(a) * (13 + this.rand() * 4);
-        const z = zn.z + Math.sin(a) * (13 + this.rand() * 4);
-        if (this.roadDistance(x, z) < WORLD.roadW / 2) continue;
-        this.prop(
-          this.rand() < 0.5 ? "car/debris-tire" : "car/box",
-          x,
-          z,
-          { height: 0.9 },
-          0.8,
         );
       }
     }

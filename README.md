@@ -68,7 +68,7 @@ Norwegian is the default; English is behind the NO/EN toggle. The choice is save
 Old URLs keep working: `/project/<slug>` and `/en/project/<slug>` open that project in the list view. This needs an SPA fallback on the host, so that all paths serve `index.html`. On Netlify, use `/* /index.html 200`. On Vercel, use a rewrite to `/index.html`.
 
 ## Hidden stuff
-There is a timed drift track east of the hub. Some hidden achievements unlock extra cars, which you swap at the garage. The conditions live in `src/achievements.ts`; spoilers.
+Projects sit in pit stops along a road north of the hub, oldest first. It ends at a crossroads: a timed racing track to the east, and a tight drift track to the south that scores drift points made while moving along the track, times a pace factor for the lap time (a crash costs the combo in progress and a tenth of the rest). Some hidden achievements unlock extra cars, which you swap at the garage. The conditions live in `src/achievements.ts`; spoilers.
 
 ## Where to tune things
 - **Driving feel**: the `T` constants at the top of `src/car.ts`. `grip` and `driftGrip` matter most.
@@ -76,7 +76,7 @@ There is a timed drift track east of the hub. Some hidden achievements unlock ex
 - **Layout** (ring road, zones, ramps, clutter): `src/world.ts`. Ramps are height profiles (`[distance, height]` pairs), so a new jump type is just a new profile.
 
 ## Assets
-3D models from [Kenney](https://kenney.nl) (Car Kit, Toy Car Kit, Racing Kit), CC0.
+3D models from [Kenney](https://kenney.nl) (Car Kit, Toy Car Kit, Racing Kit, Train Kit), CC0.
 
 Sound lives in `public/audio/` (converted to mono 22 kHz for the loops, 128k MP3 for the music) and is played by `src/audio.ts`:
 - `engine.wav`: engine loop, pitched by speed

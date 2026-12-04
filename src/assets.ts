@@ -4,13 +4,17 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 /** Kenney models (CC0) shipped in /public/models. Key = path without extension. */
 export const MODEL_KEYS = [
   'car/race', 'car/sedan', 'car/sedan-sports', 'car/taxi', 'car/police', 'car/suv', 'car/van', 'car/truck',
-  'car/ambulance', 'car/firetruck', 'car/garbage-truck', 'car/tractor', 'car/delivery',
+  'car/ambulance', 'car/firetruck', 'car/garbage-truck', 'car/tractor', 'car/delivery', 'car/truck-flat',
+  'train/train-electric-bullet-a',
   'car/cone', 'car/cone-flat', 'car/box', 'car/debris-tire',
   'toy/tree', 'toy/tree-pine', 'toy/item-box', 'toy/item-coin-gold', 'toy/gate-finish',
   'racing/treeLarge', 'racing/treeSmall', 'racing/tent', 'racing/tentClosed', 'racing/tentLong',
   'racing/barrierRed', 'racing/barrierWhite', 'racing/billboard', 'racing/grandStand', 'racing/grandStandCovered',
   'racing/pitsGarage', 'racing/bannerTowerRed', 'racing/bannerTowerGreen', 'racing/lightPostModern',
   'racing/flagCheckers', 'racing/flagRed', 'racing/flagGreen', 'racing/pylon', 'racing/overheadLights',
+  'racing/pitsGarageClosed', 'racing/rail', 'racing/railDouble', 'racing/lightRed', 'racing/overheadRound',
+  'racing/billboardLow', 'racing/flagCheckersSmall', 'racing/radarEquipment', 'racing/tentRoof',
+  'racing/lightColored',
 ] as const;
 
 export type ModelKey = (typeof MODEL_KEYS)[number];

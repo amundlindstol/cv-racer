@@ -41,11 +41,20 @@ export const CAR_SIZES: Partial<Record<ModelKey, number>> = {
   'car/garbage-truck': 3.4,
   'car/firetruck': 3.6,
   'car/tractor': 2.6,
+  'car/truck-flat': 3.4,
+  'train/train-electric-bullet-a': 3.4,
 };
 
-/** Per-model handling: top speed and acceleration multipliers. */
-const HANDLING: Partial<Record<ModelKey, { speed: number; accel: number }>> = {
+/**
+ * Per-model handling: top speed and acceleration multipliers, and optionally
+ * a grip multiplier that applies on asphalt only.
+ */
+const HANDLING: Partial<Record<ModelKey, { speed: number; accel: number; roadGrip?: number }>> = {
   'car/race': { speed: 1.35, accel: 1.4 },
+  // A hair quicker than the race car.
+  'train/train-electric-bullet-a': { speed: 1.42, accel: 1.45 },
+  // Like driving on soap: barely any sideways grip on the road, normal on grass.
+  'car/truck-flat': { speed: 1.15, accel: 1.15, roadGrip: 0.12 },
   'car/sedan-sports': { speed: 1.1, accel: 1.1 },
   'car/tractor': { speed: 0.6, accel: 0.7 },
   'car/firetruck': { speed: 0.9, accel: 0.85 },
@@ -65,6 +74,7 @@ export class Car {
   /** Top speed and acceleration for the current model. */
   maxSpeed = T.maxSpeed;
   private accel = T.accel;
+  private roadGrip = 1;
 
   x = 0;
   z = 0;
@@ -101,6 +111,7 @@ export class Car {
     const h = HANDLING[key] ?? { speed: 1, accel: 1 };
     this.maxSpeed = T.maxSpeed * h.speed;
     this.accel = T.accel * h.accel;
+    this.roadGrip = h.roadGrip ?? 1;
     this.wheels = [];
     this.body.updateMatrixWorld(true);
     this.body.traverse((o) => {
@@ -161,13 +172,14 @@ export class Car {
         else vF = Math.max(-T.reverseMax, vF - T.reverseAccel * dt);
       }
       if (input.drift) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 4 * dt); // handbrake drag
-      const top = this.world.surfaceAt(this.x, this.z) === 'grass' ? Math.min(24, this.maxSpeed) : this.maxSpeed;
+      const onGrass = this.world.surfaceAt(this.x, this.z) === 'grass';
+      const top = onGrass ? Math.min(24, this.maxSpeed) : this.maxSpeed;
       const drag = (this.accel / (top * top)) * vF * Math.abs(vF);
       vF -= drag * dt;
       if (!input.throttle && !input.brake) vF -= Math.sign(vF) * Math.min(Math.abs(vF), T.rolling * dt);
 
       // --- lateral grip: the core of the drift feel ---
-      const grip = T.grip + (T.driftGrip - T.grip) * this.drift;
+      const grip = (T.grip + (T.driftGrip - T.grip) * this.drift) * (onGrass ? 1 : this.roadGrip);
       const before = vR;
       vR *= Math.exp(-grip * dt);
       // Feed some lost sideways speed back into forward speed so drifts carry momentum.
