@@ -13,7 +13,7 @@ I'm analytical, solution-oriented and a realistic optimist – I believe it'll g
 
 ## Facts
 
-- Title | Senior consultant
+- Title | Senior fullstack developer
 - Sectors | Public sector, education, security, energy, charity, consultancy
 - Website | [lindstol.dev](https://lindstol.dev)
 - Born | 1994
