@@ -5,7 +5,7 @@ photoAlt: Portrett av Amund Lindstøl
 projectsTitle: Prosjekter
 ---
 
-Jeg er backend- og fullstack-utvikler med rundt sju og et halvt års erfaring, mest med Kotlin, Java, Spring Boot, SvelteKit og Next.js. Jeg har bygget tjenester for offentlig sektor (Mattilsynet, NAV) og sikkerhetskritiske betalings- og sertifikattjenester hos Buypass – typisk Spring Boot, PostgreSQL og REST, sikret med OAuth 2.0 mot Maskinporten, ID-porten og Altinn.
+Jeg er backend- og fullstack-utvikler med rundt {years} års erfaring, mest med Kotlin, Java, Spring Boot, SvelteKit og Next.js. Jeg har bygget tjenester for offentlig sektor (Mattilsynet, NAV) og sikkerhetskritiske betalings- og sertifikattjenester hos Buypass – typisk Spring Boot, PostgreSQL og REST, sikret med OAuth 2.0 mot Maskinporten, ID-porten og Altinn.
 
 Jeg skriver ofte testene først, liker parprogrammering og tar ansvar for hele veien til produksjon: pipelines i GitHub Actions og Jenkins, utrulling til Kubernetes og overvåking i Grafana. Jeg har vært Tech Lead hos NAV, Security Champion, og hatt hovedansvaret for ytelse i løsninger med flere tusen daglige brukere.
 

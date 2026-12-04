@@ -1,3 +1,5 @@
+import { withYears } from './experience';
+
 /**
  * Profile shown on the intro card and at the top of the project list.
  * Source: the CV. Tech names are the same in both languages.
@@ -13,16 +15,20 @@ export const PROFILE = {
     { no: 'KI', en: 'AI', items: ['Spring AI', 'Azure OpenAI', 'RAG'] },
   ],
   no: {
-    summary:
-      'Fullstack-utvikler og Tech Lead med rundt sju års erfaring, mest med Kotlin og Java i offentlig sektor (NAV, Mattilsynet). Security Champion, opptatt av TDD, universell utforming og trygge leveranser til Kubernetes.',
+    summary: withYears(
+      'Fullstack-utvikler og Tech Lead med rundt {years} års erfaring, mest med Kotlin og Java i offentlig sektor (NAV, Mattilsynet). Security Champion, opptatt av TDD, universell utforming og trygge leveranser til Kubernetes.',
+      'no',
+    ),
     facts: [
       ['Utdanning', 'Bachelor i datasikkerhet, Universitetet i Bergen (2016–2019)'],
       ['Sertifisering', 'AWS Certified Cloud Practitioner (2022)'],
     ],
   },
   en: {
-    summary:
-      'Full-stack developer and Tech Lead with about seven years of experience, mostly Kotlin and Java in the Norwegian public sector (NAV, the Norwegian Food Safety Authority). Security Champion who cares about TDD, accessibility and safe delivery to Kubernetes.',
+    summary: withYears(
+      'Full-stack developer and Tech Lead with about {years} years of experience, mostly Kotlin and Java in the Norwegian public sector (NAV, the Norwegian Food Safety Authority). Security Champion who cares about TDD, accessibility and safe delivery to Kubernetes.',
+      'en',
+    ),
     facts: [
       ['Education', 'BSc in Information Security, University of Bergen (2016–2019)'],
       ['Certification', 'AWS Certified Cloud Practitioner (2022)'],

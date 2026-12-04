@@ -10,7 +10,8 @@ import type { Lang } from './types';
  *   projectsTitle: Prosjekter
  *   ---
  *
- *   Intro paragraphs (everything before the first "## ").
+ *   Intro paragraphs (everything before the first "## "). Write {years}
+ *   for the years of experience; src/content/experience.ts fills it in.
  *
  *   ## Fakta                  (en.md: ## Facts), shown beside the intro
  *   - Tittel | Seniorkonsulent
