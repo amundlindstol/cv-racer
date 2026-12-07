@@ -41,7 +41,7 @@ function project(p: Project, showCustomer: boolean) {
     el(
       'header',
       '',
-      el('p', 'cv-when', `${month(p.from)} – ${month(p.to)}`),
+      el('p', 'cv-when', p.from === p.to ? month(p.from) : `${month(p.from)} – ${month(p.to)}`),
       el('h3', '', p.customer && p.customer !== p.title ? `${p.customer} · ${p.title}` : p.title),
       el('p', 'cv-roles', p.roles.map((r) => r.title).join(', ')),
     ),
@@ -86,13 +86,17 @@ function render() {
 
   // Newest first. The customer text is shown once, on the customer's newest project.
   const seen = new Set<string>();
-  const projects = getProjects(lang).map((p) => {
+  const all = getProjects(lang);
+  const projects = all.filter((p) => !p.hobby).map((p) => {
     const first = !seen.has(p.customer);
     seen.add(p.customer);
     return project(p, first);
   });
 
+  const hobby = all.filter((p) => p.hobby).map((p) => project(p, false));
+
   $('cv').replaceChildren(top, ...sections, el('section', 'cv-section cv-projects', el('h2', '', cv.projectsTitle), ...projects));
+  if (hobby.length) $('cv').append(el('section', 'cv-section cv-hobby', el('h2', '', t('hobbyProjects')), ...hobby));
 }
 
 document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) =>

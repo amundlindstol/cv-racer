@@ -89,6 +89,8 @@ export class Path {
    * of fading into its neighbour's (that read as a blur).
    */
   ribbon(group: THREE.Group, inner: number, outer: number, y: number, color: (i: number) => THREE.Color | null) {
+    // Same winding on both sides of the road: a back face is lit from below, so it goes black.
+    if (inner > outer) [inner, outer] = [outer, inner];
     const n = this.pts.length;
     const pos: number[] = [];
     const col: number[] = [];
@@ -114,7 +116,7 @@ export class Path {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
-    // The ground is flat: every normal points up, whatever the winding.
+    // The ground is flat: every normal points up.
     const nrm = new Float32Array(pos.length);
     for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));

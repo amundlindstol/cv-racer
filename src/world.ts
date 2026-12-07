@@ -21,7 +21,7 @@ export const WORLD = {
   forestR: 144,
   zoneR: 6, // radius that triggers a project
   /** Hard world edge. */
-  minX: -200,
+  minX: -350,
   maxX: 440,
   minZ: -350,
   maxZ: 320,
@@ -41,6 +41,8 @@ export const WORLD = {
   pitR: 9.5,
   /** Empty pit stops after the newest project, for the next ones. */
   emptyPits: 4,
+  /** The same on the hobby road. */
+  emptyHobbyPits: 4,
 };
 
 /**
@@ -53,12 +55,21 @@ const PROJECT_ROAD: [number, number][] = [
   [235, -195], [195, -175], [168, -145], [160, -100], [162, -50], [165, 0],
 ];
 
+/**
+ * The hobby road: west from the ring, a loop through the woods and back to the
+ * ring further north. Room for more stops: raise emptyHobbyPits or stretch the loop.
+ */
+const HOBBY_ROAD: [number, number][] = [
+  [-60, 0], [-115, 0], [-165, 4], [-205, 25], [-250, 28], [-292, 5], [-305, -38], [-285, -78],
+  [-290, -122], [-262, -155], [-218, -158], [-182, -134], [-145, -118], [-95, -90], [-42.4, -42.4],
+];
+
 /** From the crossroads south to the drift track's start straight. */
 const DRIFT_ROAD: [number, number][] = [
   [165, 0], [165, 40], [164, 90], [168, 130], [180, 158], [198, 172], [214, 180],
 ];
 
-/** A pit stop beside the project road. Empty ones wait for future projects. */
+/** A pit stop beside the project or hobby road. Empty ones wait for future projects. */
 export interface Pit {
   x: number;
   z: number;
@@ -72,7 +83,7 @@ export interface ZoneSpot {
   x: number;
   z: number;
   project: Project;
-  /** Order along the project road (oldest project first). */
+  /** Order along its road (oldest project first). */
   index: number;
   minor: boolean;
 }
@@ -162,7 +173,10 @@ const EXCLUDE: [number, number][] = [
 ];
 const angDist = (a: number, b: number) =>
   Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-const excluded = (a: number) => EXCLUDE.some(([c, w]) => angDist(a, c) < w);
+/** Where the hobby road leaves and rejoins the ring: no ramps there either. */
+const HOBBY_EXITS = [HOBBY_ROAD[0], HOBBY_ROAD[HOBBY_ROAD.length - 1]].map(([x, z]) => Math.atan2(z, x));
+const excluded = (a: number) =>
+  EXCLUDE.some(([c, w]) => angDist(a, c) < w) || HOBBY_EXITS.some((c) => angDist(a, c) < 14 * DEG);
 
 const GRID = 16;
 
@@ -242,9 +256,11 @@ export class World {
   spawn = { x: 0, z: -12, heading: Math.PI };
   track: Track;
   drift: Track;
-  /** The project road and the road from the crossroads to the drift track. */
+  /** The project road, the hobby road and the road from the crossroads to the drift track. */
   road = new Path(PROJECT_ROAD, false);
+  hobbyRoad = new Path(HOBBY_ROAD, false);
   driftRoad = new Path(DRIFT_ROAD, false);
+  roads = [this.road, this.hobbyRoad, this.driftRoad];
   pits: Pit[] = [];
   private rand = rng(7);
   private grid = new Map<number, Collider[]>();
@@ -292,10 +308,13 @@ export class World {
     const n = 8;
     const step = total / n;
 
-    this.layoutPits(projects);
+    const pits = this.layoutPits(this.road, projects.filter((p) => !p.hobby), WORLD.emptyPits, 115, 110);
+    const hobbyPits = this.layoutPits(this.hobbyRoad, projects.filter((p) => p.hobby), WORLD.emptyHobbyPits, 110, 170);
 
-    // Start straight from the plaza up to the ring, and the access road out to the racing track.
+    // Start straight from the plaza up to the ring, the way west to the hobby road,
+    // and the access road out to the racing track.
     this.spokes.push({ ax: 0, az: -plazaR + 2, bx: 0, bz: -ringR });
+    this.spokes.push({ ax: -plazaR + 2, az: 0, bx: -ringR, bz: 0 });
     this.spokes.push({ ax: ringR, az: 0, bx: WORLD.roadEndX, bz: 0 });
 
     // Ramps on the ring road, facing counter‑clockwise.
@@ -352,7 +371,8 @@ export class World {
         [8, 2.4],
       ],
     });
-    this.layoutBumps();
+    this.layoutBumps(this.road, pits);
+    this.layoutBumps(this.hobbyRoad, hobbyPits);
     // The mega ramp in the track infield. Heading +z.
     const mr = WORLD.megaRamp;
     this.ramps.push({
@@ -368,19 +388,19 @@ export class World {
   }
 
   /**
-   * Pit stops along the project road, oldest project first, then a few empty
-   * ones. They alternate sides; a pad that would sit on another stretch of
-   * road, a track or another pad moves to the other side or a bit further on.
+   * Pit stops along a road, oldest project first, then a few empty ones. The
+   * first is `s0` metres in and the last `tail` metres from the end. They
+   * alternate sides; a pad that would sit on another stretch of road, a track
+   * or another pad moves to the other side or a bit further on.
    */
-  private layoutPits(projects: Project[]) {
+  private layoutPits(road: Path, projects: Project[], empty: number, s0: number, tail: number) {
     const { pitOffset, pitR } = WORLD;
-    const road = this.road;
+    const pits: Pit[] = [];
     const list: (Project | undefined)[] = [
-      ...[...projects].sort((a, b) => a.from.localeCompare(b.from)),
-      ...Array.from({ length: WORLD.emptyPits }, () => undefined),
+      ...[...projects].reverse(), // they come newest first
+      ...Array.from({ length: empty }, () => undefined),
     ];
-    const s0 = 115;
-    const s1 = road.length - 110;
+    const s1 = road.length - tail;
     const gap = (s1 - s0) / Math.max(1, list.length - 1);
     const ok = (x: number, z: number, gx: number, gz: number) =>
       road.distance(x, z) > pitOffset - 0.6 &&
@@ -388,7 +408,7 @@ export class World {
       this.track.distance(x, z) > this.track.width / 2 + pitR + 8 &&
       this.track.distance(gx, gz) > this.track.width / 2 + 8 &&
       Math.hypot(x, z) > WORLD.forestR &&
-      this.pits.every((p) => Math.hypot(p.x - x, p.z - z) > pitR * 2 + 4);
+      [...this.pits, ...pits].every((p) => Math.hypot(p.x - x, p.z - z) > pitR * 2 + 4);
     let side = 1;
     list.forEach((project, i) => {
       for (let tries = 0; tries < 24; tries++) {
@@ -399,31 +419,32 @@ export class World {
         const gx = p.x + p.nx * sgn * (pitOffset + pitR + 3);
         const gz = p.z + p.nz * sgn * (pitOffset + pitR + 3);
         if (!ok(x, z, gx, gz) && tries < 23) continue;
-        this.pits.push({ x, z, fx: -p.nx * sgn, fz: -p.nz * sgn, project });
+        pits.push({ x, z, fx: -p.nx * sgn, fz: -p.nz * sgn, project });
         side = -sgn;
         break;
       }
     });
-    this.pits.forEach((p, index) => {
+    pits.forEach((p, index) => {
       if (p.project) this.zones.push({ x: p.x, z: p.z, project: p.project, index, minor: false });
     });
+    this.pits.push(...pits);
+    return pits;
   }
 
   /**
    * Humps, tables and whoops between the pit stops: easy at a cruise, a
    * handful at full speed. They're symmetric, so the road drives both ways.
    */
-  private layoutBumps() {
-    const road = this.road;
+  private layoutBumps(road: Path, pits: Pit[]) {
     const kinds: [number, number][][] = [
       [[0, 0], [3, 0.7], [6, 0]],
       [[0, 0], [4, 0.8], [8, 0.8], [12, 0]],
       [[0, 0], [2.5, 0.45], [5, 0], [7.5, 0.45], [10, 0], [12.5, 0.45], [15, 0]],
     ];
-    const at = (s: number) => road.nearest(this.pits[s].x, this.pits[s].z).i * road.spacing;
+    const at = (s: number) => road.nearest(pits[s].x, pits[s].z).i * road.spacing;
     // The straight out of the hub, then the gaps between pit stops.
     const gaps: [number, number][] = [[20, at(0) - 20]];
-    for (let i = 0; i + 1 < this.pits.length; i++) gaps.push([at(i) + 13, at(i + 1) - 13]);
+    for (let i = 0; i + 1 < pits.length; i++) gaps.push([at(i) + 13, at(i + 1) - 13]);
     // The straightest stretch in [a, b] that fits `len`, or -1 if none turns less than `max`.
     const straightest = (a: number, b: number, len: number, max: number) => {
       let best = -1;
@@ -485,7 +506,7 @@ export class World {
   roadDistance(x: number, z: number) {
     let d = Math.abs(Math.hypot(x, z) - WORLD.ringR);
     for (const s of this.spokes) d = Math.min(d, distToSegment(x, z, s));
-    d = Math.min(d, this.road.distance(x, z), this.driftRoad.distance(x, z));
+    for (const r of this.roads) d = Math.min(d, r.distance(x, z));
     return d;
   }
 
@@ -496,8 +517,7 @@ export class World {
       return "road";
     if (this.track.distance(x, z) < this.track.width / 2 + 1.5) return "road";
     if (this.drift.distance(x, z) < this.drift.width / 2 + 1.5) return "road";
-    if (this.road.distance(x, z) < WORLD.pathW / 2 + 1) return "road";
-    if (this.driftRoad.distance(x, z) < WORLD.pathW / 2 + 1) return "road";
+    if (this.roads.some((r) => r.distance(x, z) < WORLD.pathW / 2 + 1)) return "road";
     for (const p of this.pits)
       if (Math.hypot(x - p.x, z - p.z) < WORLD.pitR + 0.5) return "road";
     return "grass";
@@ -679,8 +699,9 @@ export class World {
     road.receiveShadow = true;
     this.group.add(road);
 
-    // The project road and the drift track road, and a round patch where they cross the access road.
+    // The project, hobby and drift track roads, and a round patch where they cross the access road.
     buildRoad(this.road, this.group, WORLD.pathW);
+    buildRoad(this.hobbyRoad, this.group, WORLD.pathW);
     buildRoad(this.driftRoad, this.group, WORLD.pathW, 8, (x, z) => this.drift.distance(x, z) > this.drift.width / 2 + WORLD.pathW / 2 + 1);
     const { cross } = WORLD;
     const patch = new THREE.Mesh(new THREE.CircleGeometry(8, 40), asphalt);
@@ -1064,8 +1085,7 @@ export class World {
         // A narrow trail towards the secret clearing, to reward the curious.
         const td = this.track.distance(px, pz);
         if (td < this.track.width / 2 + 12) continue;
-        if (this.road.distance(px, pz) < WORLD.pathW / 2 + 7) continue;
-        if (this.driftRoad.distance(px, pz) < WORLD.pathW / 2 + 7) continue;
+        if (this.roads.some((r) => r.distance(px, pz) < WORLD.pathW / 2 + 7)) continue;
         if (this.drift.distance(px, pz) < this.drift.width / 2 + 10) continue;
         if (pz > 150 && pz < 300 && px > 170 && px < 340 && this.insideTrack(px, pz, this.drift)) continue;
         // The track infield stays mostly open.

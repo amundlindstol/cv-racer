@@ -15,6 +15,8 @@ import type { Lang, ProjectSource, ProjectText } from './types';
  *   ## Prosjekt            (en.md: ## Project)
  *   ## Rolle: <title>      (en.md: ## Role: <title>), one per role
  *
+ * Projects with `hobby: true` have no customer, so they skip that field and section.
+ *
  * This file has no runtime imports so Node can run it directly
  * (scripts/check-content.mjs).
  */
@@ -22,7 +24,7 @@ import type { Lang, ProjectSource, ProjectText } from './types';
 /** Most chips on a project page; the CV shows the full cvTech list. */
 export const MAX_TECH = 4;
 
-const SHARED = ['from', 'to', 'size', 'featured', 'tech', 'cvTech', 'cover', 'coverAlt', 'color'] as const;
+const SHARED = ['from', 'to', 'size', 'featured', 'hobby', 'tech', 'cvTech', 'cover', 'coverAlt', 'color'] as const;
 const PER_LANG = ['title', 'customer', 'tagline'] as const;
 
 const HEADINGS: Record<Lang, { customer: string; project: string; role: string }> = {
@@ -35,7 +37,8 @@ interface ParsedFile {
   text: ProjectText;
 }
 
-function parseFile(src: string, lang: Lang, where: string): ParsedFile {
+/** `hobby` is only written in no.md, so en.md gets it passed in. */
+function parseFile(src: string, lang: Lang, where: string, hobby = false): ParsedFile {
   const fail = (msg: string): never => {
     throw new Error(`${where}: ${msg}`);
   };
@@ -84,11 +87,15 @@ function parseFile(src: string, lang: Lang, where: string): ParsedFile {
   }
 
   if (!fields.title) fail('missing "title"');
-  if (fields.customer === undefined) fail('missing "customer"');
-  if (customerText === undefined) fail(`missing "## ${h.customer}" section`);
+  if (hobby || fields.hobby === 'true') {
+    if (fields.customer || customerText) fail('hobby projects have no customer');
+  } else {
+    if (fields.customer === undefined) fail('missing "customer"');
+    if (customerText === undefined) fail(`missing "## ${h.customer}" section`);
+  }
   if (projectText === undefined) fail(`missing "## ${h.project}" section`);
 
-  const text: ProjectText = { title: fields.title, customer: fields.customer, customerText: customerText!, projectText: projectText!, roles };
+  const text: ProjectText = { title: fields.title, customer: fields.customer ?? '', customerText: customerText ?? '', projectText: projectText!, roles };
   if (fields.tagline) text.tagline = fields.tagline;
   return { fields, text };
 }
@@ -99,8 +106,8 @@ export function parseProject(slug: string, noSrc: string | undefined, enSrc: str
   if (noSrc === undefined) throw new Error(`${where('no')} is missing`);
   if (enSrc === undefined) throw new Error(`${where('en')} is missing`);
   const no = parseFile(noSrc, 'no', where('no'));
-  const en = parseFile(enSrc, 'en', where('en'));
   const f = no.fields;
+  const en = parseFile(enSrc, 'en', where('en'), f.hobby === 'true');
   const fail = (msg: string): never => {
     throw new Error(`${where('no')}: ${msg}`);
   };
@@ -112,8 +119,10 @@ export function parseProject(slug: string, noSrc: string | undefined, enSrc: str
 
   const p: ProjectSource = { slug, from: f.from, size: f.size as ProjectSource['size'], no: no.text, en: en.text };
   if (f.to) p.to = f.to;
-  if (f.featured !== undefined && f.featured !== '' && f.featured !== 'true' && f.featured !== 'false') fail(`"featured" must be true or false, got "${f.featured}"`);
-  if (f.featured === 'true') p.featured = true;
+  for (const key of ['featured', 'hobby'] as const) {
+    if (f[key] && f[key] !== 'true' && f[key] !== 'false') fail(`"${key}" must be true or false, got "${f[key]}"`);
+    if (f[key] === 'true') p[key] = true;
+  }
   if (f.cover) p.cover = f.cover;
   if (f.coverAlt !== undefined) p.coverAlt = f.coverAlt;
   if (f.color) p.color = f.color;

@@ -454,7 +454,11 @@ button {
   margin: 0;
   font: 800 34px/1 var(--head);
 }
-#list-items {
+#hobby-title {
+  margin: 28px 0 14px;
+  font: 800 24px/1.1 var(--head);
+}
+#list .cards {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -463,10 +467,10 @@ button {
   align-items: start;
   gap: 14px;
 }
-#list-items > li {
+#list .cards > li {
   position: relative;
 }
-#list-items .card {
+#list .cards .card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -486,45 +490,45 @@ button {
     transform 0.15s ease,
     box-shadow 0.15s ease;
 }
-#list-items .card::before {
+#list .cards .card::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
   width: 8px;
   background: var(--c);
 }
-#list-items .card:hover,
-#list-items .card:focus-visible {
+#list .cards .card:hover,
+#list .cards .card:focus-visible {
   transform: translateY(-2px);
   box-shadow: 0 4px 0 var(--ink);
   outline: none;
 }
-#list-items .card:active {
+#list .cards .card:active {
   transform: translateY(0);
   box-shadow: none;
 }
-#list-items h3 {
+#list .cards h3 {
   margin: 0 22px 2px 0;
   font: 800 18px/1.15 var(--head);
 }
-#list-items h3 .star {
+#list .cards h3 .star {
   margin-right: 6px;
   color: #f5b301;
 }
-#list-items .period .duration {
+#list .cards .period .duration {
   font-weight: 700;
 }
-#list-items .customer {
+#list .cards .customer {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
 }
-#list-items .period {
+#list .cards .period {
   margin: 0 0 6px;
   font-size: 13px;
   color: var(--ink-soft);
 }
-#list-items .roles {
+#list .cards .roles {
   list-style: none;
   margin: 2px 0 0;
   padding: 0;
@@ -532,7 +536,7 @@ button {
   flex-wrap: wrap;
   gap: 4px;
 }
-#list-items .roles li {
+#list .cards .roles li {
   font-size: 12px;
   font-weight: 600;
   padding: 2px 8px;
@@ -540,7 +544,7 @@ button {
   border-radius: 999px;
   background: var(--paper);
 }
-#list-items .found {
+#list .cards .found {
   position: absolute;
   top: 10px;
   right: 12px;
@@ -731,7 +735,7 @@ body.touch #hint {
   margin-bottom: 6px;
 }
 
-#list-items li.focus .card {
+#list .cards li.focus .card {
   outline: 4px solid var(--c);
   outline-offset: 2px;
 }

@@ -66,7 +66,7 @@ function contactRow(): HTMLElement {
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const period = (p: Project) => `${formatMonth(p.from)} – ${formatMonth(p.to)}`;
+const period = (p: Project) => (p.from === p.to ? formatMonth(p.from) : `${formatMonth(p.from)} – ${formatMonth(p.to)}`);
 const coverUrl = (c: string) => import.meta.env.BASE_URL + c.replace(/^\//, '');
 
 /** Minimap scale. */
@@ -196,7 +196,8 @@ export class UI {
   /* ---------- project panel ---------- */
 
   private fill(root: HTMLElement, p: Project, headingTag: 'h2' | 'h3') {
-    const i = this.projects.findIndex((x) => x.slug === p.slug);
+    const group = this.projects.filter((x) => !x.hobby === !p.hobby);
+    const i = group.findIndex((x) => x.slug === p.slug);
     root.style.setProperty('--accent', p.color);
     if (p.cover) {
       const img = el('img', undefined, 'cover');
@@ -206,11 +207,12 @@ export class UI {
       img.decoding = 'async';
       root.append(img);
     }
-    root.append(el('p', `${t('project')} ${pad2(i + 1)} / ${pad2(this.projects.length)}`, 'eyebrow'));
+    root.append(el('p', `${t(p.hobby ? 'hobbyProject' : 'project')} ${pad2(i + 1)} / ${pad2(group.length)}`, 'eyebrow'));
     root.append(el(headingTag, p.title, 'title'));
     if (p.tagline) root.append(el('p', p.tagline, 'tagline'));
     const meta = el('dl', undefined, 'meta');
-    meta.append(el('dt', t('customer')), el('dd', p.customer), el('dt', t('period')), el('dd', period(p)));
+    if (p.customer) meta.append(el('dt', t('customer')), el('dd', p.customer));
+    meta.append(el('dt', t('period')), el('dd', period(p)));
     root.append(meta);
     if (p.tech?.length) {
       const s = el('section', undefined, 'tech');
@@ -264,9 +266,8 @@ export class UI {
   openList(discovered: Set<string> = this.discovered, focusSlug?: string) {
     this.discovered = discovered;
     const wasOpen = this.listOpen;
-    const ol = $('list-items');
-    ol.replaceChildren(
-      ...this.projects.map((p) => {
+    const cards = (list: Project[]) =>
+      list.map((p) => {
         const li = el('li');
         li.id = `p-${p.slug}`;
         li.style.setProperty('--c', p.color);
@@ -281,7 +282,8 @@ export class UI {
           h.prepend(star);
         }
         btn.append(h);
-        btn.append(el('p', p.customer, 'customer'));
+        const sub = p.customer || p.tagline;
+        if (sub) btn.append(el('p', sub, 'customer'));
         const per = el('p', period(p), 'period');
         per.append(el('span', ` · ${formatDuration(p.from, p.to)}`, 'duration'));
         btn.append(per);
@@ -294,8 +296,11 @@ export class UI {
         btn.addEventListener('click', () => this.openDetail(p));
         li.append(btn);
         return li;
-      }),
-    );
+      });
+    const hobby = this.projects.filter((p) => p.hobby);
+    $('list-items').replaceChildren(...cards(this.projects.filter((p) => !p.hobby)));
+    $('hobby-items').replaceChildren(...cards(hobby));
+    $('hobby-title').hidden = !hobby.length;
     $('list').hidden = false;
     const target = focusSlug ? document.getElementById(`p-${focusSlug}`) : null;
     if (target) {
@@ -430,7 +435,7 @@ export class UI {
     g.beginPath();
     g.arc(ox, oz, WORLD.plazaR * k, 0, Math.PI * 2);
     g.fill();
-    // Project road, its pit stops, the drift track road and both tracks.
+    // The project and hobby roads with their pit stops, the drift track road and both tracks.
     g.lineJoin = 'round';
     const line = (pts: { x: number; y: number }[], w: number, closed: boolean) => {
       g.lineWidth = w * k;
@@ -439,8 +444,7 @@ export class UI {
       if (closed) g.closePath();
       g.stroke();
     };
-    line(world.road.pts, WORLD.pathW, false);
-    line(world.driftRoad.pts, WORLD.pathW, false);
+    for (const r of world.roads) line(r.pts, WORLD.pathW, false);
     g.fillStyle = '#545a66';
     for (const p of world.pits) {
       g.beginPath();

@@ -44,11 +44,12 @@ What the project was.
 What Amund did. Add one `## Rolle: …` section per role.
 ```
 
-- **Fields:** `title`, `customer` and an optional `tagline` go in both files. The shared fields (`from`, `to`, `size`, `featured`, `tech`, `cover`, `coverAlt`, `color`) go in `no.md` only. Dates are `YYYY-MM`; leave `to` empty while a project is ongoing. `tech` is a comma-separated list of the few most relevant technologies (at most 4, checked by the build), shown as chips on the project page. An optional `cvTech` holds the full list shown in the CV; the CV falls back to `tech` without it.
+- **Fields:** `title`, `customer` and an optional `tagline` go in both files. The shared fields (`from`, `to`, `size`, `featured`, `hobby`, `tech`, `cover`, `coverAlt`, `color`) go in `no.md` only. Dates are `YYYY-MM`; leave `to` empty while a project is ongoing. `tech` is a comma-separated list of the few most relevant technologies (at most 4, checked by the build), shown as chips on the project page. An optional `cvTech` holds the full list shown in the CV; the CV falls back to `tech` without it.
 - **Headings:** `no.md` uses `## Kunde`, `## Prosjekt` and `## Rolle: <title>`. `en.md` uses `## Customer`, `## Project` and `## Role: <title>`.
 - **Text:** a small Markdown subset: paragraphs, `### headings`, `-` and `1.` lists, `**bold**`, `*italic*`, `[links](https://…)`.
 - **`size`:** `major` places the project on the ring road. `minor` places it farther out, where it is easier to miss.
 - **`featured`:** `true` puts a star by the project in the project list. Use it for the biggest projects.
+- **`hobby`:** `true` marks a spare-time project. It gets a stop on the hobby road west of the start, its own group in the project list and its own section in the CV. Hobby projects have no `customer` field and no `## Kunde` section; the `tagline` is shown on the list card instead.
 - **Add:** copy a folder, rename it, and edit both files. Put an optional cover image in `public/covers/`.
 - **Remove:** delete the folder.
 - **Check:** `npm run check:content` validates every file and names the file and the problem if one is malformed. `npm run build` runs it first.
@@ -68,7 +69,7 @@ Norwegian is the default; English is behind the NO/EN toggle. The choice is save
 Old URLs keep working: `/project/<slug>` and `/en/project/<slug>` open that project in the list view. This needs an SPA fallback on the host, so that all paths serve `index.html`. On Netlify, use `/* /index.html 200`. On Vercel, use a rewrite to `/index.html`.
 
 ## Hidden stuff
-Projects sit in pit stops along a road north of the hub, oldest first. It ends at a crossroads: a timed racing track to the east, and a tight drift track to the south that scores drift points made while moving along the track, times a pace factor for the lap time (a crash costs the combo in progress and a tenth of the rest). Some hidden achievements unlock extra cars, which you swap at the garage. The conditions live in `src/achievements.ts`; spoilers.
+Projects sit in pit stops along a road north of the hub, oldest first. It ends at a crossroads: a timed racing track to the east, and a tight drift track to the south that scores drift points made while moving along the track, times a pace factor for the lap time (a crash costs the combo in progress and a tenth of the rest). Hobby projects have their own loop west of the hub, with empty stops for the next ones (`HOBBY_ROAD` and `emptyHobbyPits` in `src/world.ts`). Some hidden achievements unlock extra cars, which you swap at the garage. The conditions live in `src/achievements.ts`; spoilers.
 
 ## Where to tune things
 - **Driving feel**: the `T` constants at the top of `src/car.ts`. `grip` and `driftGrip` matter most.

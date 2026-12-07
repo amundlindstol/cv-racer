@@ -161,7 +161,7 @@ async function main() {
   const garageZone = new Zone(null, WORLD.garage.x, WORLD.garage.z, '#ffd23f', t('garage'), '🔧', { radius: WORLD.garage.r, coin: false });
   scene.add(garageZone.group);
 
-  // Signposts: a nudge north from the start, and arrows at the crossroads.
+  // Signposts: nudges north and west from the start, and arrows at the crossroads.
   const signs: { sprite: THREE.Sprite; key: Parameters<typeof t>[0]; badge: string; color: string }[] = [];
   const signpost = (key: Parameters<typeof t>[0], badge: string, color: string, x: number, y: number, z: number, k = 1, opacity = 1) => {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(t(key), badge, color), depthTest: false, transparent: true, opacity }));
@@ -173,6 +173,8 @@ async function main() {
   };
   signpost('trackSign', '🏁', '#ff5a5f', 72, 6, -8);
   signpost('northSign', '🚗', '#ffd23f', 0, 7, -27);
+  signpost('hobbySign', '🛠️', '#9be15d', -29, 6, -9);
+  signpost('hobbySign', '🛠️', '#9be15d', -74, 6, -9, 0.85);
   const { cross } = WORLD;
   signpost('startSign', '🏠', '#7bd389', cross.x - 15, 6, cross.z - 9, 0.85);
   signpost('trackSign', '🏁', '#ff5a5f', cross.x + 15, 6, cross.z - 9, 0.85);
