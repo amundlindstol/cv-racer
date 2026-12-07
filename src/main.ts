@@ -170,10 +170,31 @@ async function main() {
     sprite.renderOrder = 10;
     scene.add(sprite);
     signs.push({ sprite, key, badge, color });
+    return sprite;
   };
-  signpost('trackSign', '🏁', '#ff5a5f', 72, 6, -8);
-  signpost('northSign', '🚗', '#ffd23f', 0, 7, -27);
-  signpost('hobbySign', '🛠️', '#9be15d', -29, 6, -9);
+  // These three wait around the car until it first moves, then glide out to their places.
+  const guides = [
+    { side: 1, sprite: signpost('trackSign', '🏁', '#ff5a5f', 72, 6, -8) },
+    { side: 0, sprite: signpost('northSign', '🚗', '#ffd23f', 0, 7, -27) },
+    { side: -1, sprite: signpost('hobbySign', '🛠️', '#9be15d', -29, 6, -9) },
+  ].map((g) => ({ ...g, home: g.sprite.position.clone(), size: g.sprite.scale.clone() }));
+  const GLIDE = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.01 : 1.8; // seconds
+  let glide = 0; // 0 = around the car, 1 = in place
+  const updateGuides = (dt: number) => {
+    if (glide >= 1) return;
+    if (playing && !paused && (glide > 0 || car.speed > 0.5)) glide = Math.min(1, glide + dt / GLIDE);
+    const k = glide * glide * (3 - 2 * glide);
+    // Narrow screens get smaller signs, closer in and above the car, so all three fit.
+    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camOffset.length() * camera.aspect * (camera.aspect < 0.9 ? 1.25 : 1);
+    const fit = Math.min(1, half / 12);
+    const narrow = half < 16;
+    const { x, z } = world.spawn;
+    for (const g of guides) {
+      const near = g.side ? new THREE.Vector3(x + g.side * Math.min(10, half * 0.5), 2, z - (narrow ? 4 : 0)) : new THREE.Vector3(x, 2, z - (narrow ? 8.5 : 7));
+      g.sprite.position.lerpVectors(near, g.home, k);
+      g.sprite.scale.copy(g.size).multiplyScalar(fit + (1 - fit) * k);
+    }
+  };
   signpost('hobbySign', '🛠️', '#9be15d', -74, 6, -9, 0.85);
   const { cross } = WORLD;
   signpost('startSign', '🏠', '#7bd389', cross.x - 15, 6, cross.z - 9, 0.85);
@@ -670,6 +691,7 @@ async function main() {
       shake = Math.max(0, shake - dt * 2.5);
     }
     camera.lookAt(camTarget);
+    updateGuides(dt);
 
     sun.position.copy(camTarget).add(sunOffset);
     sun.target.position.copy(camTarget);
