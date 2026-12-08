@@ -4,7 +4,7 @@ import type { Lang, ProjectSource, ProjectText } from '../content/types';
 /** A project flattened to one language — what the game and UI work with. */
 export interface Project extends ProjectText {
   slug: string;
-  from: string;
+  from?: string;
   to?: string;
   size: ProjectSource['size'];
   featured?: boolean;

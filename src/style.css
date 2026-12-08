@@ -536,6 +536,10 @@ button {
   flex-wrap: wrap;
   gap: 4px;
 }
+/* Hobby projects have no period line in between. */
+#list .cards .customer + .roles {
+  margin-top: 8px;
+}
 #list .cards .roles li {
   font-size: 12px;
   font-weight: 600;

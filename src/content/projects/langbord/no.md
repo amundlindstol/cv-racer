@@ -2,8 +2,6 @@
 title: Langbord
 tagline: Egen nettside til bryllupet, uten at jeg må lage den
 hobby: true
-from: 2026-08
-to: 2026-10
 size: major
 tech: Enonic XP, Next.js, TypeScript, Stripe
 cvTech: Enonic XP, Next.js, React, TypeScript, GraphQL, Guillotine, Gradle, Stripe, JSON Web Token (JWT), Docker, Docker Compose, Cloudflare, GitHub Actions, Unraid

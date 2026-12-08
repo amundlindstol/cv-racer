@@ -15,7 +15,7 @@ import type { Lang, ProjectSource, ProjectText } from './types';
  *   ## Prosjekt            (en.md: ## Project)
  *   ## Rolle: <title>      (en.md: ## Role: <title>), one per role
  *
- * Projects with `hobby: true` have no customer, so they skip that field and section.
+ * Projects with `hobby: true` have no customer or dates, so they skip those fields and the customer section.
  *
  * This file has no runtime imports so Node can run it directly
  * (scripts/check-content.mjs).
@@ -113,11 +113,14 @@ export function parseProject(slug: string, noSrc: string | undefined, enSrc: str
   };
 
   const month = /^\d{4}-(0[1-9]|1[0-2])$/;
-  if (!month.test(f.from ?? '')) fail(`"from" must be YYYY-MM, got "${f.from ?? ''}"`);
+  if (f.hobby === 'true') {
+    if (f.from || f.to) fail('hobby projects have no "from" or "to"');
+  } else if (!month.test(f.from ?? '')) fail(`"from" must be YYYY-MM, got "${f.from ?? ''}"`);
   if (f.to && !month.test(f.to)) fail(`"to" must be YYYY-MM or empty, got "${f.to}"`);
   if (f.size !== 'major' && f.size !== 'minor') fail(`"size" must be major or minor, got "${f.size ?? ''}"`);
 
-  const p: ProjectSource = { slug, from: f.from, size: f.size as ProjectSource['size'], no: no.text, en: en.text };
+  const p: ProjectSource = { slug, size: f.size as ProjectSource['size'], no: no.text, en: en.text };
+  if (f.from) p.from = f.from;
   if (f.to) p.to = f.to;
   for (const key of ['featured', 'hobby'] as const) {
     if (f[key] && f[key] !== 'true' && f[key] !== 'false') fail(`"${key}" must be true or false, got "${f[key]}"`);

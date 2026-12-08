@@ -41,7 +41,7 @@ function project(p: Project, showCustomer: boolean) {
     el(
       'header',
       '',
-      el('p', 'cv-when', p.from === p.to ? month(p.from) : `${month(p.from)} – ${month(p.to)}`),
+      ...(p.from ? [el('p', 'cv-when', p.from === p.to ? month(p.from) : `${month(p.from)} – ${month(p.to)}`)] : []),
       el('h3', '', p.customer && p.customer !== p.title ? `${p.customer} · ${p.title}` : p.title),
       el('p', 'cv-roles', p.roles.map((r) => r.title).join(', ')),
     ),

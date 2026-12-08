@@ -2,8 +2,6 @@
 title: CV Racer
 tagline: Du kjører i det akkurat nå
 hobby: true
-from: 2026-12
-to:
 size: major
 tech: TypeScript, Three.js, WebRTC, Vite
 cvTech: TypeScript, Three.js, WebRTC, Vite, HTML, CSS, GitHub, Claude Code

@@ -2,9 +2,6 @@
 title: Hjemmeserveren
 tagline: Min egen lille sky, hjemme i huset
 hobby: true
-# TODO: omtrentlig startdato, rett opp
-from: 2026-06
-to:
 size: major
 tech: Unraid, Docker, Caddy, Cloudflare
 cvTech: Unraid, Linux, Docker, Docker Compose, Caddy, Cloudflare, Tailscale, PostgreSQL, MariaDB, Redis

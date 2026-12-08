@@ -13,15 +13,15 @@ export interface ProjectText {
 
 export interface ProjectSource {
   slug: string;
-  /** 'YYYY-MM' */
-  from: string;
+  /** 'YYYY-MM'. Hobby projects have no dates. */
+  from?: string;
   /** 'YYYY-MM', or undefined while ongoing. */
   to?: string;
   /** 'major' sits on the ring road; 'minor' is hidden further out. */
   size: 'major' | 'minor';
   /** One of the biggest projects: starred in the project list. */
   featured?: boolean;
-  /** Made in my spare time: sits on the hobby road in the west and has no customer. */
+  /** Made in my spare time: sits on the hobby road in the west and has no customer or dates. */
   hobby?: boolean;
   /** Path under public/, e.g. 'covers/my-project.jpg'. */
   cover?: string;

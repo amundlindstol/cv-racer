@@ -2,8 +2,6 @@
 title: Hivemind
 tagline: Gi en flåte anleggsmaskiner et mål, og se dem løse det
 hobby: true
-from: 2026-12
-to: 2026-12
 size: major
 tech: TypeScript, Three.js, Claude API, Zod
 cvTech: TypeScript, Three.js, Claude API, Large Language Models (LLM), Zod, Web Workers, Vite, Vitest, Playwright, GitHub Actions, GitHub Pages, Claude Code

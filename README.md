@@ -49,7 +49,7 @@ What Amund did. Add one `## Rolle: …` section per role.
 - **Text:** a small Markdown subset: paragraphs, `### headings`, `-` and `1.` lists, `**bold**`, `*italic*`, `[links](https://…)`.
 - **`size`:** `major` places the project on the ring road. `minor` places it farther out, where it is easier to miss.
 - **`featured`:** `true` puts a star by the project in the project list. Use it for the biggest projects.
-- **`hobby`:** `true` marks a spare-time project. It gets a stop on the hobby road west of the start, its own group in the project list and its own section in the CV. Hobby projects have no `customer` field and no `## Kunde` section; the `tagline` is shown on the list card instead.
+- **`hobby`:** `true` marks a spare-time project. It gets a stop on the hobby road west of the start, its own group in the project list and its own section in the CV. Hobby projects have no `customer`, `from` or `to` field and no `## Kunde` section, and are sorted by folder name; the `tagline` is shown on the list card instead.
 - **Add:** copy a folder, rename it, and edit both files. Put an optional cover image in `public/covers/`.
 - **Remove:** delete the folder.
 - **Check:** `npm run check:content` validates every file and names the file and the problem if one is malformed. `npm run build` runs it first.
@@ -57,7 +57,7 @@ What Amund did. Add one `## Rolle: …` section per role.
 ## CV (edit here)
 The printable CV lives at `/cv/` (`cv/index.html`, `src/cv/`). It has a NO/EN toggle and links to downloadable PDFs.
 - **Texts:** `src/content/cv/no.md` and `en.md`. The frontmatter holds `heading`, `name`, `photoAlt` and `projectsTitle`. The intro is the text before the first `##`. `## Fakta` (`## Facts` in `en.md`) is the list shown beside the photo. Every other `##` section is shown in file order. A section is either all `- left | right` rows or ordinary Markdown text.
-- **Projects:** the CV uses the same project files as the game, newest first. Each customer's `## Kunde` text appears once, on that customer's newest project. The project list uses `cvTech` (or `tech`).
+- **Projects:** the CV uses the same project files as the game: work newest first, then hobby projects. Each customer's `## Kunde` text appears once, on that customer's newest project. The project list uses `cvTech` (or `tech`).
 - **Photo:** `public/cv/portrait.jpg`.
 - **PDFs:** after any edit to the CV or a project, run `npm run cv:pdf` and commit `public/cv/Amund-Lindstol-CV.pdf` and `Amund-Lindstol-CV-en.pdf`. The script builds the site, prints `/cv/` with headless Chrome (set `CHROME=/path` if it isn't found), and uses the print styles in `src/cv/cv.css`. The hosted build does not regenerate the PDFs.
 - **Check:** `npm run check:content` also validates the two CV files.

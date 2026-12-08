@@ -21,7 +21,7 @@ function fitText(g: CanvasRenderingContext2D, text: string, weight: number, size
 /**
  * The label over a pit stop: start year in the coloured badge, the project
  * name, and how long it ran underneath. Featured projects get a gold frame
- * and a star.
+ * and a star. Hobby projects have no dates: just a tool badge and the name.
  */
 export function pitTexture(p: Project) {
   const c = document.createElement('canvas');
@@ -55,13 +55,16 @@ export function pitTexture(p: Project) {
   g.textAlign = 'center';
   g.fillStyle = '#141620';
   g.font = `800 40px ${FONT}`;
-  g.fillText(p.from.slice(0, 4), 65, 76);
+  if (!p.from) g.font = `800 60px ${FONT}`;
+  g.fillText(p.from?.slice(0, 4) ?? '🛠️', 65, 76);
   g.textAlign = 'left';
   const title = (p.featured ? '★ ' : '') + p.title;
   g.fillStyle = p.featured ? GOLD : '#ffffff';
-  g.fillText(fitText(g, title, 700, 42, 22, 352), 142, 56);
-  g.fillStyle = '#c9ccd6';
-  g.fillText(fitText(g, formatDuration(p.from, p.to), 600, 28, 18, 352), 142, 104);
+  g.fillText(fitText(g, title, 700, 42, 22, 352), 142, p.from ? 56 : 76);
+  if (p.from) {
+    g.fillStyle = '#c9ccd6';
+    g.fillText(fitText(g, formatDuration(p.from, p.to), 600, 28, 18, 352), 142, 104);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;

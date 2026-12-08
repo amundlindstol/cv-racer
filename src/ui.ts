@@ -66,7 +66,7 @@ function contactRow(): HTMLElement {
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const period = (p: Project) => (p.from === p.to ? formatMonth(p.from) : `${formatMonth(p.from)} – ${formatMonth(p.to)}`);
+const period = (from: string, to?: string) => (from === to ? formatMonth(from) : `${formatMonth(from)} – ${formatMonth(to)}`);
 const coverUrl = (c: string) => import.meta.env.BASE_URL + c.replace(/^\//, '');
 
 /** Minimap scale. */
@@ -212,8 +212,8 @@ export class UI {
     if (p.tagline) root.append(el('p', p.tagline, 'tagline'));
     const meta = el('dl', undefined, 'meta');
     if (p.customer) meta.append(el('dt', t('customer')), el('dd', p.customer));
-    meta.append(el('dt', t('period')), el('dd', period(p)));
-    root.append(meta);
+    if (p.from) meta.append(el('dt', t('period')), el('dd', period(p.from, p.to)));
+    if (meta.childElementCount) root.append(meta);
     if (p.tech?.length) {
       const s = el('section', undefined, 'tech');
       s.append(el('h4', t('tech')), chips(p.tech), cvMore(t('allTech'), p.slug));
@@ -284,9 +284,11 @@ export class UI {
         btn.append(h);
         const sub = p.customer || p.tagline;
         if (sub) btn.append(el('p', sub, 'customer'));
-        const per = el('p', period(p), 'period');
-        per.append(el('span', ` · ${formatDuration(p.from, p.to)}`, 'duration'));
-        btn.append(per);
+        if (p.from) {
+          const per = el('p', period(p.from, p.to), 'period');
+          per.append(el('span', ` · ${formatDuration(p.from, p.to)}`, 'duration'));
+          btn.append(per);
+        }
         if (p.roles.length) {
           const ul = el('ul', undefined, 'roles');
           for (const r of p.roles) ul.append(el('li', r.title));

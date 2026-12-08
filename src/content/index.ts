@@ -18,9 +18,11 @@ for (const [path, src] of Object.entries(files)) {
 
 const PALETTE = ['#ff6b35', '#2ec4b6', '#ffbf00', '#e84855', '#5b8cff', '#9b5de5', '#00bb6e', '#f15bb5', '#ff9f1c'];
 
+const all = [...bySlug].map(([slug, { no, en }]) => parseProject(slug, no, en));
 // Projects that start in the same month go by slug, so the order is stable.
-const all = [...bySlug].map(([slug, { no, en }]) => parseProject(slug, no, en)).sort((a, b) => b.from.localeCompare(a.from) || b.slug.localeCompare(a.slug));
+const work = all.filter((p) => !p.hobby).sort((a, b) => b.from!.localeCompare(a.from!) || b.slug.localeCompare(a.slug));
+const hobby = all.filter((p) => p.hobby).sort((a, b) => a.slug.localeCompare(b.slug));
 const paint = (list: ProjectSource[]) => list.map((p, i) => ({ ...p, color: p.color ?? PALETTE[i % PALETTE.length] }));
 
-/** Work first, then hobby projects; newest first in each. */
-export const PROJECTS: ProjectSource[] = [...paint(all.filter((p) => !p.hobby)), ...paint(all.filter((p) => p.hobby))];
+/** Work first, newest first; then hobby projects, which have no dates, by slug. */
+export const PROJECTS: ProjectSource[] = [...paint(work), ...paint(hobby)];
